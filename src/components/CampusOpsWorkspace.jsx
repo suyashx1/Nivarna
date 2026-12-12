@@ -18,10 +18,7 @@ import {
   Lock,
 } from 'lucide-react';
 import { Button, Badge, Card } from './ui';
-import {
-  CAMPUS_DIRECTORY,
-  DEPARTMENTS,
-} from '../data/campusOpsData';
+import { DEPARTMENTS } from '../data/campusOpsData';
 import {
   findDuplicateOpenTicket,
   proposeAiTriage,
@@ -82,11 +79,11 @@ export default function CampusOpsWorkspace({
     }
   }, [currentRole.id, currentRole.defaultOpsTab]);
 
-  // Step 1B Reactive Fault state
-  const [block, setBlock] = useState(CAMPUS_DIRECTORY[0].block);
-  const [floor, setFloor] = useState(CAMPUS_DIRECTORY[0].floors[0].floor);
-  const [room, setRoom] = useState(CAMPUS_DIRECTORY[0].floors[0].rooms[0].room);
-  const [assetId, setAssetId] = useState(CAMPUS_DIRECTORY[0].floors[0].rooms[0].assets[0].id);
+  // Step 1B Reactive Fault state (user types location & item directly)
+  const [block, setBlock] = useState('');
+  const [floor, setFloor] = useState('');
+  const [room, setRoom] = useState('');
+  const [assetType, setAssetType] = useState('');
   const [faultDesc, setFaultDesc] = useState('');
   const [faultPhotoName, setFaultPhotoName] = useState('');
   const [faultPhotoUrl, setFaultPhotoUrl] = useState('');
@@ -113,65 +110,35 @@ export default function CampusOpsWorkspace({
   // Step 5-6 Reopen note
   const [reopenNote, setReopenNote] = useState('');
 
-  const selectedBlockObj = useMemo(
-    () => CAMPUS_DIRECTORY.find((b) => b.block === block) || CAMPUS_DIRECTORY[0],
-    [block]
-  );
-  const selectedFloorObj = useMemo(
-    () => selectedBlockObj.floors.find((f) => f.floor === floor) || selectedBlockObj.floors[0],
-    [selectedBlockObj, floor]
-  );
-  const selectedRoomObj = useMemo(
-    () => selectedFloorObj.rooms.find((r) => r.room === room) || selectedFloorObj.rooms[0],
-    [selectedFloorObj, room]
-  );
-  const selectedAssetObj = useMemo(
-    () => selectedRoomObj.assets.find((a) => a.id === assetId) || selectedRoomObj.assets[0],
-    [selectedRoomObj, assetId]
-  );
+  const matchedAssetRecord = useMemo(() => {
+    const b = block.trim().toLowerCase();
+    const f = floor.trim().toLowerCase();
+    const r = room.trim().toLowerCase();
+    const a = assetType.trim().toLowerCase();
+    if (!a) return null;
+    return (
+      assetHistory.find(
+        (item) =>
+          item.type?.toLowerCase() === a &&
+          (!b || item.block?.toLowerCase() === b) &&
+          (!f || item.floor?.toLowerCase() === f) &&
+          (!r || item.room?.toLowerCase() === r)
+      ) || null
+    );
+  }, [assetHistory, block, floor, room, assetType]);
 
   const duplicateTicket = useMemo(
-    () => findDuplicateOpenTicket(tickets, selectedBlockObj.block, selectedFloorObj.floor, selectedRoomObj.room),
-    [tickets, selectedBlockObj, selectedFloorObj, selectedRoomObj]
+    () => findDuplicateOpenTicket(tickets, block, floor, room),
+    [tickets, block, floor, room]
   );
 
   const aiProposal = useMemo(
-    () => proposeAiTriage(faultDesc, selectedAssetObj?.type),
-    [faultDesc, selectedAssetObj]
+    () => proposeAiTriage(faultDesc, assetType),
+    [faultDesc, assetType]
   );
 
   const bottlenecks = useMemo(() => detectApprovalBottleneck(tickets), [tickets]);
   const bulkList = useMemo(() => aggregatePreventiveBulkList(schedules), [schedules]);
-
-  const handleBlockChange = (nextBlock) => {
-    setBlock(nextBlock);
-    const bObj = CAMPUS_DIRECTORY.find((b) => b.block === nextBlock);
-    if (bObj) {
-      const fObj = bObj.floors[0];
-      const rObj = fObj.rooms[0];
-      setFloor(fObj.floor);
-      setRoom(rObj.room);
-      setAssetId(rObj.assets[0].id);
-    }
-  };
-
-  const handleFloorChange = (nextFloor) => {
-    setFloor(nextFloor);
-    const fObj = selectedBlockObj.floors.find((f) => f.floor === nextFloor);
-    if (fObj) {
-      const rObj = fObj.rooms[0];
-      setRoom(rObj.room);
-      setAssetId(rObj.assets[0].id);
-    }
-  };
-
-  const handleRoomChange = (nextRoom) => {
-    setRoom(nextRoom);
-    const rObj = selectedFloorObj.rooms.find((r) => r.room === nextRoom);
-    if (rObj) {
-      setAssetId(rObj.assets[0].id);
-    }
-  };
 
   const handleUpvoteDuplicate = (ticketId) => {
     if (onUpvoteOpsTicket) {
@@ -186,23 +153,29 @@ export default function CampusOpsWorkspace({
 
   const handleSubmitReactiveFault = (e) => {
     e.preventDefault();
-    if (!faultDesc.trim()) return;
+    const cleanBlock = block.trim().slice(0, 80);
+    const cleanFloor = floor.trim().slice(0, 60);
+    const cleanRoom = room.trim().slice(0, 120);
+    const cleanAssetType = assetType.trim().slice(0, 120);
+    const cleanDesc = faultDesc.trim().slice(0, 3000);
+    if (!cleanBlock || !cleanFloor || !cleanRoom || !cleanAssetType || !cleanDesc) return;
+
     const isPathB = aiProposal.requiresTwoRegisterPathB;
     const newId = `OPS-${Math.floor(662 + Math.random() * 200)}`;
-    const assetRecord = assetHistory.find((a) => a.id === selectedAssetObj.id);
-    const repairCount = assetRecord ? assetRecord.repairCount : selectedAssetObj.repairCount;
+    const resolvedAssetId = (matchedAssetRecord?.id || `AST-${newId}`).slice(0, 60);
+    const repairCount = matchedAssetRecord ? matchedAssetRecord.repairCount : 0;
 
     const newTicket = {
       id: newId,
       source: 'Reactive (Step 1B)',
-      block: selectedBlockObj.block,
-      floor: selectedFloorObj.floor,
-      room: selectedRoomObj.room,
-      assetId: selectedAssetObj.id,
-      assetType: selectedAssetObj.type,
+      block: cleanBlock,
+      floor: cleanFloor,
+      room: cleanRoom,
+      assetId: resolvedAssetId,
+      assetType: cleanAssetType,
       repairCountAtReport: repairCount,
-      title: `${selectedAssetObj.type} issue in ${selectedRoomObj.room}`,
-      description: faultDesc.trim(),
+      title: `${cleanAssetType} issue in ${cleanRoom}`.slice(0, 200),
+      description: cleanDesc,
       reporter: authUser?.displayName || authUser?.email || currentRole.label,
       reporterUid: authUser?.uid || '',
       affectedCount: 1,
@@ -213,16 +186,16 @@ export default function CampusOpsWorkspace({
       stage: isPathB ? 'Approval Chain' : 'Execution & Live Verification',
       approvalId: isPathB ? null : 'FAST-TRACK',
       beforePhotoLabel: faultPhotoName || `Before_${newId}.jpg`,
-      beforePhotoUrl: faultPhotoUrl || pickRepairPhoto(selectedAssetObj.type),
+      beforePhotoUrl: faultPhotoUrl || pickRepairPhoto(cleanAssetType),
       afterPhotoLabel: null,
       afterPhotoUrl: null,
       aiSceneCheck: null,
       register1: isPathB
         ? {
-            scopeSummary: faultDesc.trim(),
+            scopeSummary: cleanDesc.slice(0, 2000),
             departments: [aiProposal.primaryDept, ...aiProposal.supportingDepts],
             externalLabour: false,
-            demolitionRequired: /wall|ceiling|tile|break/.test(faultDesc.toLowerCase()),
+            demolitionRequired: /wall|ceiling|tile|break/.test(cleanDesc.toLowerCase()),
             disposalRequired: false,
             timelineType: 'Multi-day project',
           }
@@ -230,7 +203,7 @@ export default function CampusOpsWorkspace({
       register2: isPathB
         ? {
             storesItems: [{ name: 'Standard Consumables', qty: 1, costINR: 0, source: 'Stores' }],
-            purchaseItems: [{ name: `${selectedAssetObj.type} Replacement / Support`, qty: 1, costINR: 4200, source: 'Vendor Purchase' }],
+            purchaseItems: [{ name: `${cleanAssetType} Replacement / Support`, qty: 1, costINR: 4200, source: 'Vendor Purchase' }],
             totalCostINR: 4200,
           }
         : null,
@@ -248,6 +221,10 @@ export default function CampusOpsWorkspace({
 
     setTickets((prev) => [newTicket, ...prev]);
     onSyncOpsTicket?.(newTicket, true);
+    setBlock('');
+    setFloor('');
+    setRoom('');
+    setAssetType('');
     setFaultDesc('');
     setFaultPhotoName('');
     setFaultPhotoUrl('');
@@ -357,7 +334,7 @@ export default function CampusOpsWorkspace({
     onNotify(`Execution Fork evaluates to: ${result}`);
   };
 
-  const activeAssetLive = assetHistory.find((a) => a.id === selectedAssetObj?.id) || selectedAssetObj;
+  const activeAssetLive = matchedAssetRecord;
   const needsReplacement = checkReplacementAlert(activeAssetLive?.repairCount || 0);
 
   return (
@@ -420,7 +397,7 @@ export default function CampusOpsWorkspace({
                   Report a Problem
                 </h3>
                 <p className="text-xs text-[var(--color-text-secondary)]">
-                  Pick the building, floor, and room below.
+                  Type the building, floor, room, equipment, and problem details below.
                 </p>
               </div>
               <Badge tone="success">Open to All</Badge>
@@ -430,70 +407,62 @@ export default function CampusOpsWorkspace({
               <div className="grid gap-3 sm:grid-cols-2">
                 <div>
                   <label className="mb-1 block text-xs font-medium text-[var(--color-text)]">
-                    Building / Block
+                    Building / Block *
                   </label>
-                  <select
+                  <input
+                    type="text"
+                    required
+                    maxLength={80}
                     value={block}
-                    onChange={(e) => handleBlockChange(e.target.value)}
-                    className="nv-input w-full rounded-xl px-3 py-2.5 text-sm"
-                  >
-                    {CAMPUS_DIRECTORY.map((b) => (
-                      <option key={b.block} value={b.block}>
-                        {b.block}
-                      </option>
-                    ))}
-                  </select>
+                    onChange={(e) => setBlock(e.target.value)}
+                    placeholder="e.g., Block B, Main Library, Hostel Quad"
+                    className="nv-input w-full rounded-xl px-3.5 py-2.5 text-sm"
+                  />
                 </div>
 
                 <div>
                   <label className="mb-1 block text-xs font-medium text-[var(--color-text)]">
-                    Floor
+                    Floor *
                   </label>
-                  <select
+                  <input
+                    type="text"
+                    required
+                    maxLength={60}
                     value={floor}
-                    onChange={(e) => handleFloorChange(e.target.value)}
-                    className="nv-input w-full rounded-xl px-3 py-2.5 text-sm"
-                  >
-                    {selectedBlockObj.floors.map((f) => (
-                      <option key={f.floor} value={f.floor}>
-                        {f.floor}
-                      </option>
-                    ))}
-                  </select>
+                    onChange={(e) => setFloor(e.target.value)}
+                    placeholder="e.g., Ground Floor, Floor 2"
+                    className="nv-input w-full rounded-xl px-3.5 py-2.5 text-sm"
+                  />
                 </div>
 
                 <div>
                   <label className="mb-1 block text-xs font-medium text-[var(--color-text)]">
-                    Room / Washroom / Lab
+                    Room / Washroom / Lab *
                   </label>
-                  <select
+                  <input
+                    type="text"
+                    required
+                    maxLength={120}
                     value={room}
-                    onChange={(e) => handleRoomChange(e.target.value)}
-                    className="nv-input w-full rounded-xl px-3 py-2.5 text-sm"
-                  >
-                    {selectedFloorObj.rooms.map((r) => (
-                      <option key={r.room} value={r.room}>
-                        {r.room}
-                      </option>
-                    ))}
-                  </select>
+                    onChange={(e) => setRoom(e.target.value)}
+                    placeholder="e.g., Room 204, Washroom (North Wing)"
+                    className="nv-input w-full rounded-xl px-3.5 py-2.5 text-sm"
+                  />
                 </div>
 
                 <div>
                   <label className="mb-1 block text-xs font-medium text-[var(--color-text)]">
-                    Asset Type
+                    Equipment / Asset *
                   </label>
-                  <select
-                    value={assetId}
-                    onChange={(e) => setAssetId(e.target.value)}
-                    className="nv-input w-full rounded-xl px-3 py-2.5 text-sm"
-                  >
-                    {selectedRoomObj.assets.map((a) => (
-                      <option key={a.id} value={a.id}>
-                        {a.type}
-                      </option>
-                    ))}
-                  </select>
+                  <input
+                    type="text"
+                    required
+                    maxLength={120}
+                    value={assetType}
+                    onChange={(e) => setAssetType(e.target.value)}
+                    placeholder="e.g., Ceiling Fan, Toilet Seat, Projector"
+                    className="nv-input w-full rounded-xl px-3.5 py-2.5 text-sm"
+                  />
                 </div>
               </div>
 

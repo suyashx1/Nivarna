@@ -10,13 +10,22 @@
  *  - College-wide preventive bulk aggregation
  */
 
+function normalizeLocationPart(val) {
+  return String(val || '').trim().toLowerCase();
+}
+
 export function findDuplicateOpenTicket(tickets, block, floor, room) {
+  const b = normalizeLocationPart(block);
+  const f = normalizeLocationPart(floor);
+  const r = normalizeLocationPart(room);
+  if (!b || !f || !r) return undefined;
+
   return tickets.find(
     (t) =>
       t.stage !== 'Closed' &&
-      t.block === block &&
-      t.floor === floor &&
-      t.room === room
+      normalizeLocationPart(t.block) === b &&
+      normalizeLocationPart(t.floor) === f &&
+      normalizeLocationPart(t.room) === r
   );
 }
 

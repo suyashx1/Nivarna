@@ -32,12 +32,13 @@ describe('campusOpsEngine (Track 1)', () => {
   it('detects existing open ticket in exact Block -> Floor -> Room for +1 duplicate prevention', () => {
     const dup = findDuplicateOpenTicket(
       SAMPLE_TICKETS,
-      'Block B',
-      'Floor 2',
-      'Washroom (North Wing)'
+      'block b ',
+      ' floor 2',
+      'WASHROOM (north wing)'
     );
     expect(dup).toBeDefined();
     expect(dup.id).toBe('OPS-100');
+    expect(findDuplicateOpenTicket(SAMPLE_TICKETS, '', 'Floor 2', 'Room 1')).toBeUndefined();
   });
 
   it('proposes multi-department Path B triage when false ceiling fan is reported', () => {
