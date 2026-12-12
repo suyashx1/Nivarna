@@ -9,6 +9,7 @@
 import {
   collection,
   doc,
+  getDocs,
   setDoc,
   updateDoc,
   onSnapshot,
@@ -319,4 +320,77 @@ export function subscribeFirestoreCollections(user, handlers) {
   return () => {
     unsubs.forEach((fn) => fn());
   };
+}
+
+function mergeById(primary = [], fallback = []) {
+  const map = new Map();
+  for (const row of fallback) {
+    if (row?.id) map.set(row.id, row);
+  }
+  for (const row of primary) {
+    if (row?.id) map.set(row.id, row);
+  }
+  return Array.from(map.values());
+}
+
+/**
+ * Fetches fresh user-scoped Firestore records on demand before Gemini compares
+ * them against a chatbot query, falling back cleanly to current local state.
+ */
+export async function fetchLiveDatabaseSnapshotForAi(
+  user,
+  fallback = { items: [], matchedCases: [], opsTickets: [], grievances: [] }
+) {
+  if (!isFirebaseConfigured || !db || !user?.uid || !user?.emailVerified) {
+    return fallback;
+  }
+
+  try {
+    const casesQuery = LOST_FOUND_STAFF_ROLES.has(user.role)
+      ? collection(db, 'matchedCases')
+      : query(collection(db, 'matchedCases'), where('reporterUid', '==', user.uid));
+
+    const opsQuery = TRACK1_OPS_ROLES.has(user.role)
+      ? collection(db, 'opsTickets')
+      : query(collection(db, 'opsTickets'), where('reporterUid', '==', user.uid));
+
+    const canAccessTrack2 =
+      user.role === 'grievance_officer' || user.role === 'student_faculty';
+    const gQuery = canAccessTrack2
+      ? user.role === 'grievance_officer'
+        ? collection(db, 'isolatedGrievances')
+        : query(collection(db, 'isolatedGrievances'), where('reporterUid', '==', user.uid))
+      : null;
+
+    const [itemsSnap, casesSnap, opsSnap, gSnap] = await Promise.all([
+      getDocs(collection(db, 'lostFoundItems')).catch(() => null),
+      getDocs(casesQuery).catch(() => null),
+      getDocs(opsQuery).catch(() => null),
+      gQuery ? getDocs(gQuery).catch(() => null) : Promise.resolve(null),
+    ]);
+
+    const liveItems = itemsSnap
+      ? itemsSnap.docs.map((d) => ({ id: d.id, ...d.data() }))
+      : fallback.items;
+    const liveCases = casesSnap
+      ? casesSnap.docs.map((d) => ({ id: d.id, ...d.data() }))
+      : fallback.matchedCases;
+    const liveOps = opsSnap
+      ? opsSnap.docs.map((d) => ({ id: d.id, ...d.data() }))
+      : fallback.opsTickets;
+    const liveGrievances = canAccessTrack2
+      ? gSnap
+        ? gSnap.docs.map((d) => ({ id: d.id, ...d.data() }))
+        : fallback.grievances
+      : [];
+
+    return {
+      items: mergeById(liveItems, fallback.items),
+      matchedCases: mergeById(liveCases, fallback.matchedCases),
+      opsTickets: mergeById(liveOps, fallback.opsTickets),
+      grievances: mergeById(liveGrievances, canAccessTrack2 ? fallback.grievances : []),
+    };
+  } catch {
+    return fallback;
+  }
 }

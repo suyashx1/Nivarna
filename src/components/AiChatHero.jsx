@@ -19,17 +19,57 @@ import {
   Search,
 } from 'lucide-react';
 import { runAiCampusSearch } from '../services/geminiMatcher';
+import { fetchLiveDatabaseSnapshotForAi } from '../services/firebaseStore';
 
 const HELPDESK_QUICK_PROMPTS = [
+  'Is my lost item or repair ticket resolved yet?',
   'I found a blue bottle in the Main Library',
   'Washroom toilet seat cracked in Block B Floor 2',
-  'Ceiling fan inside false ceiling is sparking',
-  'How do I file an anonymous complaint?',
+  'How do I file an anonymous complaint or check all features?',
 ];
+
+function fileToBase64(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const result = String(reader.result || '');
+      const comma = result.indexOf(',');
+      resolve(comma >= 0 ? result.slice(comma + 1) : result);
+    };
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(file);
+  });
+}
+
+function getResolutionBadgeMeta(status) {
+  switch (status) {
+    case 'resolved':
+      return {
+        label: 'Resolved',
+        className: 'bg-emerald-500/20 text-emerald-200 ring-1 ring-emerald-400/40',
+      };
+    case 'in_progress':
+      return {
+        label: 'In Progress',
+        className: 'bg-amber-500/20 text-amber-200 ring-1 ring-amber-400/40',
+      };
+    case 'open':
+      return {
+        label: 'Open',
+        className: 'bg-cyan-500/20 text-cyan-200 ring-1 ring-cyan-400/40',
+      };
+    default:
+      return null;
+  }
+}
 
 export default function AiChatHero({
   items,
+  matchedCases = [],
   opsTickets = [],
+  grievances = [],
+  authUser = null,
+  currentRole = null,
   prefillPrompt,
   onClearPrefill,
   onInspectItem,
@@ -62,52 +102,85 @@ export default function AiChatHero({
     const file = e.target.files?.[0];
     if (!file) return;
     const url = URL.createObjectURL(file);
-    setAttachedPreview({ name: file.name, url });
+    setAttachedPreview({ name: file.name, url, file, mimeType: file.type || 'image/jpeg' });
   };
 
   const submitQuery = async (textOverride) => {
     const queryText = (textOverride ?? prompt).trim();
     if (!queryText || isAnalyzing) return;
 
+    const currentAttachment = !textOverride ? attachedPreview : null;
+
     const userMsg = {
       id: `u-${Date.now()}`,
       role: 'user',
       text: queryText,
-      image: attachedPreview?.url || null,
-      imageName: attachedPreview?.name || null,
+      image: currentAttachment?.url || null,
+      imageName: currentAttachment?.name || null,
     };
 
-    setMessages((prev) => [...prev, userMsg]);
+    const nextHistory = [...messages, userMsg];
+    setMessages(nextHistory);
     if (!textOverride) {
       setPrompt('');
       setAttachedPreview(null);
     }
 
     setIsAnalyzing(true);
-    setPipelineStage('Nivarna AI extracting intent & campus keywords...');
-
-    const stageTimer = setTimeout(() => {
-      setPipelineStage('Routing across Helpdesk, Ops & Lost/Found indexes...');
-    }, 300);
+    setPipelineStage('Fetching live Firebase database & asking Gemini AI...');
 
     try {
-      const result = await runAiCampusSearch(queryText, items, opsTickets);
-      clearTimeout(stageTimer);
+      let imageBase64 = null;
+      if (currentAttachment?.file) {
+        try {
+          imageBase64 = await fileToBase64(currentAttachment.file);
+        } catch {
+          imageBase64 = null;
+        }
+      }
+
+      const liveSnapshot = await fetchLiveDatabaseSnapshotForAi(authUser, {
+        items,
+        matchedCases,
+        opsTickets,
+        grievances,
+      });
+
+      setPipelineStage('Comparing records & resolution status with Gemini Flash...');
+
+      const result = await runAiCampusSearch(
+        queryText,
+        liveSnapshot.items,
+        liveSnapshot.opsTickets,
+        {
+          matchedCases: liveSnapshot.matchedCases,
+          grievances: liveSnapshot.grievances,
+          currentUser: authUser,
+          currentRole,
+          imageBase64,
+          imageMimeType: currentAttachment?.mimeType || 'image/jpeg',
+          history: nextHistory,
+        }
+      );
 
       const botMsg = {
         id: `a-${Date.now()}`,
         role: 'assistant',
         domain: result.domain,
+        usedGemini: result.usedGemini,
+        resolutionStatus: result.resolutionStatus,
         text: result.aiReply,
         extracted: result.extracted,
         matches: result.matches,
         opsMatches: result.opsMatches || [],
+        matchedCases: result.matchedCases || [],
+        grievanceMatches: result.grievanceMatches || [],
         triageProposal: result.triageProposal,
+        suggestedActions: result.suggestedActions || [],
         sourcePrompt: queryText,
       };
       setMessages((prev) => [...prev, botMsg]);
     } finally {
-      clearTimeout(stageTimer);
       setIsAnalyzing(false);
       setPipelineStage('');
     }
@@ -189,19 +262,30 @@ export default function AiChatHero({
                   </div>
                 ) : (
                   <div className="space-y-4">
-                    {/* Keyword Extraction Chips */}
+                    {/* Gemini Engine + Resolution + Keyword Extraction Chips */}
                     {msg.extracted && (
                       <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-white/10 bg-[#070B16]/80 px-3 py-2">
                         <span className="mr-1 inline-flex items-center gap-1 font-mono text-[11px] font-medium text-cyan-300">
                           <Cpu className="h-3.5 w-3.5" />
-                          Keywords:
+                          {msg.usedGemini ? 'Gemini + Live DB' : 'Smart Router'}
                         </span>
+                        {getResolutionBadgeMeta(msg.resolutionStatus) && (
+                          <span
+                            className={`rounded-md px-2 py-0.5 font-mono text-[11px] font-semibold ${
+                              getResolutionBadgeMeta(msg.resolutionStatus).className
+                            }`}
+                          >
+                            {getResolutionBadgeMeta(msg.resolutionStatus).label}
+                          </span>
+                        )}
                         <span className="rounded-md bg-indigo-500/20 px-2 py-0.5 font-mono text-[11px] font-medium text-indigo-200 ring-1 ring-indigo-400/30">
                           {msg.domain === 'track1'
                             ? 'Repairs'
                             : msg.domain === 'track2'
                               ? 'Private Complaint'
-                              : msg.extracted.intent}
+                              : msg.domain === 'help'
+                                ? 'Help & Features'
+                                : msg.extracted.intent}
                         </span>
                         {msg.extracted.keywords.slice(0, 4).map((kw) => (
                           <span
@@ -242,7 +326,7 @@ export default function AiChatHero({
                     )}
 
                     {/* Track 1: Existing Ops Ticket Matches */}
-                    {msg.domain === 'track1' && msg.opsMatches.length > 0 && (
+                    {msg.opsMatches?.length > 0 && (
                       <div className="space-y-3">
                         {msg.opsMatches.map(({ ticket }) => (
                           <div
@@ -257,6 +341,15 @@ export default function AiChatHero({
                                   </span>
                                   <span className="rounded bg-cyan-500/15 px-2 py-0.5 text-cyan-200">
                                     {ticket.path}
+                                  </span>
+                                  <span
+                                    className={`rounded px-2 py-0.5 ${
+                                      ticket.stage === 'Closed'
+                                        ? 'bg-emerald-500/20 text-emerald-300'
+                                        : 'bg-amber-500/20 text-amber-200'
+                                    }`}
+                                  >
+                                    {ticket.stage === 'Closed' ? 'Resolved · Closed' : ticket.stage}
                                   </span>
                                   {ticket.approvalId && (
                                     <span className="rounded bg-emerald-500/20 px-2 py-0.5 text-emerald-300">
@@ -322,8 +415,69 @@ export default function AiChatHero({
                       </div>
                     )}
 
+                    {/* Matched Cases / Grievances Status Cards */}
+                    {msg.matchedCases?.length > 0 && (
+                      <div className="space-y-2.5">
+                        {msg.matchedCases.map((c) => (
+                          <div
+                            key={c.id}
+                            className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-emerald-400/30 bg-[#070B16]/85 p-3.5 text-xs"
+                          >
+                            <div>
+                              <span className="font-mono text-[11px] text-emerald-300">{c.id}</span>
+                              <p className="font-semibold text-white">{c.title}</p>
+                              <p className="text-slate-400">
+                                Status:{' '}
+                                <strong className="text-emerald-200">{c.status}</strong>
+                              </p>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => onNavigateSection('matches')}
+                              className="inline-flex items-center gap-1 rounded-xl bg-emerald-400/20 px-3 py-1.5 font-semibold text-emerald-200 hover:bg-emerald-400/30"
+                            >
+                              View Match
+                              <ArrowUpRight className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
+                    {msg.grievanceMatches?.length > 0 && (
+                      <div className="space-y-2.5">
+                        {msg.grievanceMatches.map((g) => (
+                          <div
+                            key={g.id}
+                            className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-rose-400/30 bg-[#070B16]/85 p-3.5 text-xs"
+                          >
+                            <div>
+                              <span className="font-mono text-[11px] text-rose-300">
+                                {g.id} · Receipt {g.receiptCode}
+                              </span>
+                              <p className="font-semibold text-white">
+                                {g.category} ({g.framework})
+                              </p>
+                              <p className="text-slate-400">
+                                Status: <strong className="text-rose-200">{g.status}</strong> ·{' '}
+                                {g.clockRemainingDays} days left
+                              </p>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => onNavigateSection('grievances')}
+                              className="inline-flex items-center gap-1 rounded-xl bg-rose-500/20 px-3 py-1.5 font-semibold text-rose-200 hover:bg-rose-500/30"
+                            >
+                              Open Vault
+                              <ArrowUpRight className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
                     {/* Lost & Found: Match Results Cards (preserved!) */}
-                    {msg.domain === 'lost_found' && msg.matches && msg.matches.length > 0 && (
+                    {msg.matches && msg.matches.length > 0 && (
                       <div className="grid gap-3.5 sm:grid-cols-1">
                         {msg.matches.map(({ item, confidence, matchedKeywords, isOppositeReport }) => (
                           <div
@@ -339,12 +493,18 @@ export default function AiChatHero({
                                 />
                                 <span
                                   className={`absolute left-2 top-2 rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider shadow ${
-                                    item.type === 'lost'
-                                      ? 'bg-rose-500/90 text-white'
-                                      : 'bg-emerald-500/90 text-slate-950'
+                                    item.status === 'claimed'
+                                      ? 'bg-cyan-400/95 text-slate-950'
+                                      : item.type === 'lost'
+                                        ? 'bg-rose-500/90 text-white'
+                                        : 'bg-emerald-500/90 text-slate-950'
                                   }`}
                                 >
-                                  {item.type === 'lost' ? 'Reported Lost' : 'Found Item'}
+                                  {item.status === 'claimed'
+                                    ? 'Resolved · Claimed'
+                                    : item.type === 'lost'
+                                      ? 'Reported Lost'
+                                      : 'Found Item'}
                                 </span>
                               </div>
 
@@ -446,6 +606,31 @@ export default function AiChatHero({
                             Report Campus Fault
                           </button>
                         </div>
+                      </div>
+                    )}
+                    {/* One-click App Feature Actions */}
+                    {msg.suggestedActions?.length > 0 && (
+                      <div className="flex flex-wrap gap-2 border-t border-white/10 pt-3">
+                        {msg.suggestedActions.map((act) => (
+                          <button
+                            key={`${act.label}-${act.section}`}
+                            type="button"
+                            onClick={() =>
+                              act.prefillReport
+                                ? onOpenReportWithPrefill({
+                                    type: msg.extracted?.intent === 'found' ? 'found' : 'lost',
+                                    zone: msg.extracted?.zone || 'Main Library',
+                                    color: msg.extracted?.colors?.[0] || '',
+                                    description: msg.sourcePrompt || '',
+                                  })
+                                : onNavigateSection(act.section)
+                            }
+                            className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-semibold text-cyan-200 transition hover:border-cyan-400/45 hover:bg-cyan-500/10"
+                          >
+                            <span>{act.label}</span>
+                            <ArrowUpRight className="h-3.5 w-3.5" />
+                          </button>
+                        ))}
                       </div>
                     )}
                   </div>

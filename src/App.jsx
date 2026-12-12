@@ -325,7 +325,11 @@ export default function App() {
             {activeSection === 'ai' && (
               <AiChatHero
                 items={items}
+                matchedCases={matchedCases}
                 opsTickets={opsState.tickets}
+                grievances={grievances}
+                authUser={isSignedIn ? authUser : null}
+                currentRole={currentRole}
                 prefillPrompt={prefillPrompt}
                 onClearPrefill={() => setPrefillPrompt('')}
                 onInspectItem={setInspectedItem}

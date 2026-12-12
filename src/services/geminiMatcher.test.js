@@ -3,6 +3,7 @@ import {
   extractKeywordsWithGemini,
   matchPromptAgainstCampusItems,
   runUnifiedHelpdeskAi,
+  runAiCampusSearch,
 } from './geminiMatcher';
 import { createCampusItem } from './firebaseStore';
 
@@ -128,5 +129,37 @@ describe('firebaseStore', () => {
     expect(item.keywords).toContain('green');
     expect(item.keywords).toContain('umbrella');
     expect(item.image).toBe('/items/red-backpack.svg');
+  });
+
+  it('resolves status across items, matchedCases, opsTickets, and grievances', async () => {
+    const claimedItems = [{ ...SAMPLE_ITEMS[0], status: 'claimed' }];
+    const res = await runAiCampusSearch(
+      'Is my blue bottle near Main Library claimed yet?',
+      claimedItems,
+      SAMPLE_OPS,
+      {
+        matchedCases: [
+          {
+            id: 'CASE-1',
+            title: 'Blue Bottle Main Library',
+            status: 'Verified & Reunited',
+          },
+        ],
+        grievances: [
+          {
+            id: 'GRV-901',
+            receiptCode: 'ABCD-1234-EFGH-5678',
+            category: 'Hostel Issue',
+            status: 'Resolved',
+            summary: 'Resolved cleanly',
+          },
+        ],
+      }
+    );
+
+    expect(res.resolutionStatus).toBe('resolved');
+    expect(res.matches[0].item.id).toBe('NIV-TEST-1');
+    expect(res.matchedCases.length).toBeGreaterThan(0);
+    expect(res.suggestedActions.length).toBeGreaterThan(0);
   });
 });

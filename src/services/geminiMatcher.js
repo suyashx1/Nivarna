@@ -298,7 +298,392 @@ export function runUnifiedHelpdeskAi(prompt, { items = [], opsTickets = [] } = {
   };
 }
 
-export async function runAiCampusSearch(prompt, items, opsTickets = []) {
-  await new Promise((resolve) => setTimeout(resolve, 650));
-  return runUnifiedHelpdeskAi(prompt, { items, opsTickets });
+export async function runAiCampusSearch(
+  prompt,
+  items = [],
+  opsTickets = [],
+  options = {}
+) {
+  const {
+    matchedCases = [],
+    grievances = [],
+    currentUser = null,
+    currentRole = null,
+    imageBase64 = null,
+    imageMimeType = 'image/jpeg',
+    history = [],
+  } = options;
+
+  const fallback = runUnifiedHelpdeskAi(prompt, { items, opsTickets });
+
+  // Also enrich deterministic fallback with matchedCases & authorized grievances
+  const normPrompt = normalizeText(prompt);
+  const localGrievanceMatches = (grievances || []).filter((g) => {
+    const hay = normalizeText(
+      `${g.id} ${g.receiptCode} ${g.category} ${g.status} ${g.summary}`
+    );
+    return (
+      (g.receiptCode && normPrompt.includes(g.receiptCode.toLowerCase())) ||
+      (g.id && normPrompt.includes(g.id.toLowerCase())) ||
+      fallback.extracted.tokens.filter((t) => t.length > 2).some((t) => hay.includes(t))
+    );
+  });
+
+  const localCaseMatches = (matchedCases || []).filter((c) => {
+    const hay = normalizeText(`${c.id} ${c.title} ${c.status}`);
+    return (
+      (c.id && normPrompt.includes(c.id.toLowerCase())) ||
+      fallback.extracted.tokens.filter((t) => t.length > 2).some((t) => hay.includes(t))
+    );
+  });
+
+  const baseResult = {
+    ...fallback,
+    usedGemini: false,
+    resolutionStatus: inferLocalResolutionStatus(fallback, localCaseMatches, localGrievanceMatches),
+    matchedCases: localCaseMatches.slice(0, 3),
+    grievanceMatches: localGrievanceMatches.slice(0, 3),
+    suggestedActions: buildDefaultActions(fallback.domain, currentRole),
+  };
+
+  if (typeof fetch !== 'function' || typeof window === 'undefined') {
+    return baseResult;
+  }
+
+  try {
+    const dbContext = buildCompactDbContext({
+      items,
+      matchedCases,
+      opsTickets,
+      grievances,
+      currentUser,
+      currentRole,
+    });
+
+    const systemInstruction = [
+      'You are Nivarna AI, the unified campus helpdesk assistant backed by Firebase Firestore.',
+      'Your job is to:',
+      '1) Compare the user query (and optional photo) against ALL provided live database records (`lostFoundItems`, `matchedCases`, `opsTickets`, and authorized `isolatedGrievances`).',
+      '2) Explicitly tell the user whether their item, repair ticket, or complaint is RESOLVED (e.g. claimed, reunited, Closed) or still IN PROGRESS / OPEN / NOT FOUND YET, citing exact IDs and current status.',
+      '3) Help the user navigate and use every feature of Nivarna: Ask AI, Repairs (Campus Ops / approvals / verification), Private Complaints (Track 2 confidential/anonymous with 16-char receipt code), Matches, Lost & Found, and Locations.',
+      '4) NEVER invent or fabricate database IDs, ticket numbers, or statuses not present in the JSON context. Keep answers clear, concise, and helpful.',
+      'Return ONLY valid JSON matching this schema:',
+      '{',
+      '  "domain": "lost_found" | "track1" | "track2" | "help",',
+      '  "intent": "found" | "lost" | "status_check" | "repair_report" | "grievance" | "help",',
+      '  "resolutionStatus": "resolved" | "in_progress" | "open" | "not_found" | "info",',
+      '  "aiReply": "string concise helpful response directly answering status and next step",',
+      '  "keywords": ["string"],',
+      '  "zone": "string or null",',
+      '  "primaryItem": "string or null",',
+      '  "colors": ["string"],',
+      '  "matchedItemIds": ["exact id from lostFoundItems"],',
+      '  "matchedOpsIds": ["exact id from opsTickets"],',
+      '  "matchedCaseIds": ["exact id from matchedCases"],',
+      '  "matchedGrievanceIds": ["exact id from isolatedGrievances"],',
+      '  "suggestedActions": [{ "label": "string", "section": "ai|ops|grievances|matches|browse|zones", "prefillReport": false }]',
+      '}',
+    ].join('\n');
+
+    const recentHistory = (history || [])
+      .slice(-4)
+      .map((m) => `${m.role === 'user' ? 'User' : 'Assistant'}: ${m.text}`)
+      .join('\n');
+
+    const userParts = [
+      {
+        text: [
+          recentHistory ? `Recent chat:\n${recentHistory}\n` : '',
+          `Live User & Database Context (JSON):\n${JSON.stringify(dbContext)}`,
+          `\nCurrent User Query: ${prompt}`,
+        ]
+          .filter(Boolean)
+          .join('\n'),
+      },
+    ];
+
+    if (imageBase64) {
+      userParts.push({
+        inlineData: {
+          mimeType: imageMimeType || 'image/jpeg',
+          data: imageBase64,
+        },
+      });
+    }
+
+    const res = await fetch('/api/gemini', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: systemInstruction }] },
+        contents: [{ role: 'user', parts: userParts }],
+        generationConfig: {
+          responseMimeType: 'application/json',
+          temperature: 0.2,
+        },
+      }),
+    });
+
+    if (!res.ok) {
+      return baseResult;
+    }
+
+    const data = await res.json();
+    const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+    const parsed = parseGeminiJson(rawText);
+    if (!parsed || typeof parsed.aiReply !== 'string') {
+      return baseResult;
+    }
+
+    const itemById = new Map(items.map((i) => [i.id, i]));
+    const opsById = new Map(opsTickets.map((t) => [t.id, t]));
+    const caseById = new Map(matchedCases.map((c) => [c.id, c]));
+    const grievanceById = new Map(grievances.map((g) => [g.id, g]));
+
+    const geminiItems = (parsed.matchedItemIds || [])
+      .map((id) => itemById.get(id))
+      .filter(Boolean)
+      .map((item) => ({
+        item,
+        confidence: 92,
+        matchedPrimaryItem: true,
+        matchedKeywords: Array.isArray(parsed.keywords) ? parsed.keywords : [],
+        isOppositeReport:
+          (parsed.intent === 'found' && item.type === 'lost') ||
+          (parsed.intent === 'lost' && item.type === 'found'),
+      }));
+
+    const mergedMatches = mergeItemMatches(geminiItems, fallback.matches);
+
+    const geminiOps = (parsed.matchedOpsIds || [])
+      .map((id) => opsById.get(id))
+      .filter(Boolean)
+      .map((ticket) => ({ ticket, hits: parsed.keywords || [] }));
+    const mergedOps = mergeByTicketId(geminiOps, fallback.opsMatches);
+
+    const geminiCases = (parsed.matchedCaseIds || [])
+      .map((id) => caseById.get(id))
+      .filter(Boolean);
+    const mergedCases = mergeObjectList(geminiCases, localCaseMatches);
+
+    const geminiGrievances = (parsed.matchedGrievanceIds || [])
+      .map((id) => grievanceById.get(id))
+      .filter(Boolean);
+    const mergedGrievances = mergeObjectList(geminiGrievances, localGrievanceMatches);
+
+    const allowedSections = currentRole?.allowedSections || [
+      'ai',
+      'ops',
+      'grievances',
+      'matches',
+      'browse',
+      'zones',
+    ];
+    const validActions = Array.isArray(parsed.suggestedActions)
+      ? parsed.suggestedActions
+          .filter(
+            (a) =>
+              a &&
+              typeof a.label === 'string' &&
+              (a.prefillReport || allowedSections.includes(a.section))
+          )
+          .slice(0, 3)
+      : [];
+
+    const domain = ['lost_found', 'track1', 'track2', 'help'].includes(parsed.domain)
+      ? parsed.domain
+      : fallback.domain;
+
+    return {
+      domain,
+      usedGemini: true,
+      resolutionStatus: parsed.resolutionStatus || baseResult.resolutionStatus,
+      extracted: {
+        intent: parsed.intent || fallback.extracted.intent,
+        primaryItem: parsed.primaryItem ?? fallback.extracted.primaryItem,
+        colors: Array.isArray(parsed.colors) ? parsed.colors : fallback.extracted.colors,
+        zone: parsed.zone ?? fallback.extracted.zone,
+        tokens: fallback.extracted.tokens,
+        keywords:
+          Array.isArray(parsed.keywords) && parsed.keywords.length
+            ? parsed.keywords
+            : fallback.extracted.keywords,
+      },
+      matches: mergedMatches,
+      opsMatches: mergedOps,
+      matchedCases: mergedCases,
+      grievanceMatches: mergedGrievances,
+      triageProposal:
+        domain === 'track1' ? fallback.triageProposal || proposeAiTriage(prompt, '') : null,
+      aiReply: parsed.aiReply.trim(),
+      suggestedActions: validActions.length
+        ? validActions
+        : buildDefaultActions(domain, currentRole),
+    };
+  } catch {
+    return baseResult;
+  }
+}
+
+function buildCompactDbContext({
+  items,
+  matchedCases,
+  opsTickets,
+  grievances,
+  currentUser,
+  currentRole,
+}) {
+  const uid = currentUser?.uid || '';
+  return {
+    user: {
+      name: currentUser?.displayName || currentUser?.email || 'Campus Member',
+      role: currentRole?.id || 'student_faculty',
+      roleLabel: currentRole?.label || 'Student / Faculty',
+      allowedSections: currentRole?.allowedSections || [
+        'ai',
+        'ops',
+        'grievances',
+        'matches',
+        'browse',
+        'zones',
+      ],
+    },
+    counts: {
+      lostFoundItems: items.length,
+      matchedCases: matchedCases.length,
+      opsTickets: opsTickets.length,
+      isolatedGrievances: grievances.length,
+    },
+    lostFoundItems: items.slice(0, 40).map((i) => ({
+      id: i.id,
+      type: i.type,
+      status: i.status,
+      title: i.title,
+      category: i.category,
+      color: i.color,
+      zone: i.zone,
+      spotDetail: i.spotDetail,
+      description: i.description,
+      reportedAt: i.reportedAt,
+      isMine: Boolean(uid && i.reporterUid === uid),
+    })),
+    matchedCases: matchedCases.slice(0, 20).map((c) => ({
+      id: c.id,
+      title: c.title,
+      status: c.status,
+      confidence: c.confidence,
+      lostItemId: c.lostItemId,
+      foundItemId: c.foundItemId,
+    })),
+    opsTickets: opsTickets.slice(0, 40).map((t) => ({
+      id: t.id,
+      title: t.title,
+      description: t.description,
+      block: t.block,
+      floor: t.floor,
+      room: t.room,
+      primaryDept: t.primaryDept,
+      path: t.path,
+      stage: t.stage,
+      approvalId: t.approvalId || null,
+      afterPhotoLabel: t.afterPhotoLabel || null,
+      affectedCount: t.affectedCount,
+      isMine: Boolean(uid && t.reporterUid === uid),
+    })),
+    isolatedGrievances: grievances.slice(0, 20).map((g) => ({
+      id: g.id,
+      receiptCode: g.receiptCode,
+      category: g.category,
+      framework: g.framework,
+      status: g.status,
+      clockRemainingDays: g.clockRemainingDays,
+      mode: g.mode,
+    })),
+  };
+}
+
+function parseGeminiJson(text) {
+  if (!text) return null;
+  const cleaned = text
+    .trim()
+    .replace(/^```json\s*/i, '')
+    .replace(/^```\s*/i, '')
+    .replace(/```\s*$/, '')
+    .trim();
+  try {
+    return JSON.parse(cleaned);
+  } catch {
+    return null;
+  }
+}
+
+function mergeItemMatches(primary, secondary) {
+  const seen = new Set();
+  const out = [];
+  for (const m of [...primary, ...secondary]) {
+    if (!m?.item?.id || seen.has(m.item.id)) continue;
+    seen.add(m.item.id);
+    out.push(m);
+  }
+  return out.slice(0, 4);
+}
+
+function mergeByTicketId(primary, secondary) {
+  const seen = new Set();
+  const out = [];
+  for (const m of [...primary, ...secondary]) {
+    if (!m?.ticket?.id || seen.has(m.ticket.id)) continue;
+    seen.add(m.ticket.id);
+    out.push(m);
+  }
+  return out.slice(0, 3);
+}
+
+function mergeObjectList(primary, secondary) {
+  const seen = new Set();
+  const out = [];
+  for (const row of [...primary, ...secondary]) {
+    if (!row?.id || seen.has(row.id)) continue;
+    seen.add(row.id);
+    out.push(row);
+  }
+  return out.slice(0, 3);
+}
+
+function inferLocalResolutionStatus(fallback, caseMatches, grievanceMatches) {
+  const hasResolved =
+    fallback.matches?.some((m) => m.item?.status === 'claimed') ||
+    fallback.opsMatches?.some((m) => m.ticket?.stage === 'Closed') ||
+    caseMatches.some((c) => c.status === 'Verified & Reunited') ||
+    grievanceMatches.some((g) => /resolved|closed/i.test(g.status || ''));
+
+  if (hasResolved) return 'resolved';
+
+  const hasAny =
+    fallback.matches?.length > 0 ||
+    fallback.opsMatches?.length > 0 ||
+    caseMatches.length > 0 ||
+    grievanceMatches.length > 0;
+
+  return hasAny ? 'in_progress' : 'not_found';
+}
+
+function buildDefaultActions(domain, currentRole) {
+  const allowed = new Set(
+    currentRole?.allowedSections || ['ai', 'ops', 'grievances', 'matches', 'browse', 'zones']
+  );
+  const actions = [];
+  if (domain === 'track1' && allowed.has('ops')) {
+    actions.push({ label: 'Open Repairs', section: 'ops', prefillReport: false });
+  } else if (domain === 'track2' && allowed.has('grievances')) {
+    actions.push({ label: 'Open Private Complaints', section: 'grievances', prefillReport: false });
+  } else {
+    if (allowed.has('browse')) {
+      actions.push({ label: 'Browse Lost & Found', section: 'browse', prefillReport: false });
+    }
+    if (allowed.has('matches')) {
+      actions.push({ label: 'View Matches', section: 'matches', prefillReport: false });
+    }
+  }
+  return actions;
 }
