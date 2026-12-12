@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { X, Upload, Sparkles } from 'lucide-react';
+import { X, Upload, CheckCircle2 } from 'lucide-react';
 import { CAMPUS_ZONES, ITEM_CATEGORIES } from '../data/mockCampusData';
 import { uploadCampusImage } from '../services/firebaseStore';
 
@@ -30,7 +30,7 @@ export default function ReportModal({ isOpen, initialPrefill, authUser, onClose,
     setContactHint('');
     setImagePreview('');
     setSelectedFile(null);
-  }, [isOpen, initialPrefill]);
+  }, [isOpen, initialPrefill, authUser]);
 
   if (!isOpen) return null;
 
@@ -77,18 +77,18 @@ export default function ReportModal({ isOpen, initialPrefill, authUser, onClose,
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
       aria-labelledby="report-modal-title"
     >
-      <div className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-3xl border border-white/15 bg-[#0A1020] p-5 shadow-2xl sm:p-6">
-        <div className="mb-5 flex items-center justify-between border-b border-white/10 pb-3.5">
+      <div className="nv-card max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-2xl p-5 shadow-2xl sm:p-6">
+        <div className="mb-5 flex items-center justify-between border-b border-[var(--color-border)] pb-3.5">
           <div>
-            <h2 id="report-modal-title" className="font-display text-xl font-bold text-white">
+            <h2 id="report-modal-title" className="font-display text-xl font-bold text-[var(--color-text)]">
               Report Lost or Found Item
             </h2>
-            <p className="text-xs text-slate-400">
+            <p className="text-xs text-[var(--color-text-secondary)]">
               Share basic details so our AI can match it right away.
             </p>
           </div>
@@ -96,7 +96,7 @@ export default function ReportModal({ isOpen, initialPrefill, authUser, onClose,
             type="button"
             onClick={onClose}
             aria-label="Close report modal"
-            className="rounded-xl p-2 text-slate-400 hover:bg-white/10 hover:text-white"
+            className="rounded-xl p-2 text-[var(--color-text-secondary)] hover:bg-[var(--color-primary-soft)] hover:text-[var(--color-text)]"
           >
             <X className="h-5 w-5" />
           </button>
@@ -104,14 +104,14 @@ export default function ReportModal({ isOpen, initialPrefill, authUser, onClose,
 
         <form onSubmit={handleSubmit} className="space-y-4">
           {/* Lost / Found Switch */}
-          <div className="grid grid-cols-2 gap-2 rounded-2xl border border-white/10 bg-white/[0.03] p-1">
+          <div className="grid grid-cols-2 gap-2 rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg)] p-1">
             <button
               type="button"
               onClick={() => setType('lost')}
               className={`rounded-xl py-2 text-xs font-bold uppercase tracking-wider transition ${
                 type === 'lost'
-                  ? 'bg-rose-500 text-white shadow'
-                  : 'text-slate-400 hover:text-white'
+                  ? 'bg-[var(--color-error)] text-[var(--color-on-primary)]'
+                  : 'text-[var(--color-text-secondary)] hover:text-[var(--color-text)]'
               }`}
             >
               I Lost Something
@@ -121,8 +121,8 @@ export default function ReportModal({ isOpen, initialPrefill, authUser, onClose,
               onClick={() => setType('found')}
               className={`rounded-xl py-2 text-xs font-bold uppercase tracking-wider transition ${
                 type === 'found'
-                  ? 'bg-emerald-400 text-slate-950 shadow'
-                  : 'text-slate-400 hover:text-white'
+                  ? 'bg-[var(--color-success)] text-[var(--color-on-primary)]'
+                  : 'text-[var(--color-text-secondary)] hover:text-[var(--color-text)]'
               }`}
             >
               I Found Something
@@ -131,7 +131,7 @@ export default function ReportModal({ isOpen, initialPrefill, authUser, onClose,
 
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="sm:col-span-2">
-              <label className="mb-1 block text-xs font-medium text-slate-300">
+              <label className="mb-1 block text-xs font-medium text-[var(--color-text)]">
                 Item Title *
               </label>
               <input
@@ -140,16 +140,16 @@ export default function ReportModal({ isOpen, initialPrefill, authUser, onClose,
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder="e.g., Blue Stainless Water Bottle"
-                className="w-full rounded-xl border border-white/10 bg-[#070B16] px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 focus:border-cyan-400/50 focus:outline-none"
+                className="nv-input w-full rounded-xl px-3.5 py-2.5 text-sm"
               />
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-300">Category</label>
+              <label className="mb-1 block text-xs font-medium text-[var(--color-text)]">Category</label>
               <select
                 value={category}
                 onChange={(e) => setCategory(e.target.value)}
-                className="w-full rounded-xl border border-white/10 bg-[#070B16] px-3 py-2.5 text-sm text-white focus:border-cyan-400/50 focus:outline-none"
+                className="nv-input w-full rounded-xl px-3 py-2.5 text-sm"
               >
                 {ITEM_CATEGORIES.filter((c) => c !== 'All').map((c) => (
                   <option key={c} value={c}>
@@ -160,22 +160,22 @@ export default function ReportModal({ isOpen, initialPrefill, authUser, onClose,
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-300">Primary Color</label>
+              <label className="mb-1 block text-xs font-medium text-[var(--color-text)]">Primary Color</label>
               <input
                 type="text"
                 value={color}
                 onChange={(e) => setColor(e.target.value)}
                 placeholder="e.g., blue, black, silver"
-                className="w-full rounded-xl border border-white/10 bg-[#070B16] px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 focus:border-cyan-400/50 focus:outline-none"
+                className="nv-input w-full rounded-xl px-3.5 py-2.5 text-sm"
               />
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-300">Campus Zone</label>
+              <label className="mb-1 block text-xs font-medium text-[var(--color-text)]">Campus Zone</label>
               <select
                 value={zone}
                 onChange={(e) => setZone(e.target.value)}
-                className="w-full rounded-xl border border-white/10 bg-[#070B16] px-3 py-2.5 text-sm text-white focus:border-cyan-400/50 focus:outline-none"
+                className="nv-input w-full rounded-xl px-3 py-2.5 text-sm"
               >
                 {CAMPUS_ZONES.map((z) => (
                   <option key={z.id} value={z.name}>
@@ -186,19 +186,19 @@ export default function ReportModal({ isOpen, initialPrefill, authUser, onClose,
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-300">Exact Spot</label>
+              <label className="mb-1 block text-xs font-medium text-[var(--color-text)]">Exact Spot</label>
               <input
                 type="text"
                 value={spotDetail}
                 onChange={(e) => setSpotDetail(e.target.value)}
                 placeholder="e.g., 2nd Floor Reading Desk"
-                className="w-full rounded-xl border border-white/10 bg-[#070B16] px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 focus:border-cyan-400/50 focus:outline-none"
+                className="nv-input w-full rounded-xl px-3.5 py-2.5 text-sm"
               />
             </div>
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-medium text-slate-300">
+            <label className="mb-1 block text-xs font-medium text-[var(--color-text)]">
               Description &amp; Identifying Marks *
             </label>
             <textarea
@@ -207,23 +207,23 @@ export default function ReportModal({ isOpen, initialPrefill, authUser, onClose,
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Stickers, brand, scratches, or special details..."
-              className="w-full rounded-xl border border-white/10 bg-[#070B16] px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 focus:border-cyan-400/50 focus:outline-none"
+              className="nv-input w-full rounded-xl px-3.5 py-2.5 text-sm"
             />
           </div>
 
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-300">Your Name</label>
+              <label className="mb-1 block text-xs font-medium text-[var(--color-text)]">Your Name</label>
               <input
                 type="text"
                 value={reporterName}
                 onChange={(e) => setReporterName(e.target.value)}
                 placeholder="e.g., Suyash Gupta"
-                className="w-full rounded-xl border border-white/10 bg-[#070B16] px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 focus:border-cyan-400/50 focus:outline-none"
+                className="nv-input w-full rounded-xl px-3.5 py-2.5 text-sm"
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-300">
+              <label className="mb-1 block text-xs font-medium text-[var(--color-text)]">
                 Contact / Handover Note
               </label>
               <input
@@ -231,19 +231,19 @@ export default function ReportModal({ isOpen, initialPrefill, authUser, onClose,
                 value={contactHint}
                 onChange={(e) => setContactHint(e.target.value)}
                 placeholder="e.g., Left at Library Desk"
-                className="w-full rounded-xl border border-white/10 bg-[#070B16] px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 focus:border-cyan-400/50 focus:outline-none"
+                className="nv-input w-full rounded-xl px-3.5 py-2.5 text-sm"
               />
             </div>
           </div>
 
           {/* Photo upload */}
           <div>
-            <label className="mb-1 block text-xs font-medium text-slate-300">
+            <label className="mb-1 block text-xs font-medium text-[var(--color-text)]">
               Item Photo (Optional)
             </label>
-            <label className="flex cursor-pointer items-center justify-between rounded-xl border border-dashed border-white/20 bg-white/[0.02] px-4 py-3 text-xs text-slate-300 transition hover:border-cyan-400/45">
+            <label className="flex cursor-pointer items-center justify-between rounded-xl border border-dashed border-[var(--color-border)] bg-[var(--color-surface-elevated)] px-4 py-3 text-xs text-[var(--color-text-secondary)] transition hover:border-[var(--color-primary)]">
               <span className="flex items-center gap-2">
-                <Upload className="h-4 w-4 text-cyan-300" />
+                <Upload className="h-4 w-4 text-[var(--color-primary)]" />
                 {imagePreview ? 'Photo attached — click to replace' : 'Upload local photo preview'}
               </span>
               <input type="file" accept="image/*" onChange={handleFileChange} className="hidden" />
@@ -257,16 +257,17 @@ export default function ReportModal({ isOpen, initialPrefill, authUser, onClose,
             <button
               type="button"
               onClick={onClose}
-              className="rounded-xl border border-white/10 px-4 py-2.5 text-xs font-semibold text-slate-300 hover:bg-white/5"
+              className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-elevated)] px-4 py-2.5 text-xs font-semibold text-[var(--color-text)] hover:border-[var(--color-primary)]"
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-cyan-400 to-indigo-500 px-5 py-2.5 text-xs font-bold text-slate-950 shadow-lg shadow-cyan-500/20 hover:brightness-110"
+              disabled={uploading}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--color-primary)] px-5 py-2.5 text-xs font-semibold text-[var(--color-on-primary)] transition hover:bg-[var(--color-primary-hover)] disabled:opacity-50"
             >
-              <Sparkles className="h-4 w-4" />
-              Submit to Nivarna
+              <CheckCircle2 className="h-4 w-4" />
+              {uploading ? 'Saving...' : 'Submit to Nivarna'}
             </button>
           </div>
         </form>

@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import {
-  ShieldCheck,
   Lock,
   EyeOff,
   KeyRound,
@@ -41,19 +40,19 @@ export default function GrievancePortalView({
   if (!hasTrack2Access) {
     return (
       <section className="mx-auto w-full max-w-4xl px-4 py-14 sm:px-6">
-        <Card tone="rose" className="p-8 text-center">
-          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl border border-rose-400/35 bg-rose-500/15 text-rose-300">
+        <Card tone="danger" className="p-8 text-center">
+          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl border border-[var(--color-error)]/30 bg-[var(--color-error-bg)] text-[var(--color-error)]">
             <Lock className="h-7 w-7" />
           </div>
           <Badge tone="danger">Private Area</Badge>
-          <h2 className="mt-3 font-display text-2xl font-extrabold text-white">
+          <h2 className="mt-3 font-display text-2xl font-extrabold text-[var(--color-text)]">
             Hidden from Maintenance &amp; General Staff
           </h2>
-          <p className="mx-auto mt-2 max-w-lg text-sm text-slate-300">
-            You are viewing as <strong>{currentRole.label}</strong>. Only students and the
-            Grievance Officer can view private complaints.
+          <p className="mx-auto mt-2 max-w-lg text-sm text-[var(--color-text-secondary)]">
+            You are viewing as <strong className="text-[var(--color-text)]">{currentRole.label}</strong>.
+            Only students and the Grievance Officer can view private complaints.
           </p>
-          <p className="mt-3 text-xs text-slate-400">
+          <p className="mt-3 text-xs text-[var(--color-text-secondary)]">
             Access is restricted to verified Student/Faculty accounts or the designated Grievance Officer.
           </p>
         </Card>
@@ -162,31 +161,31 @@ export default function GrievancePortalView({
       <div className="mb-6 flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
         <div>
           <div className="mb-2 flex flex-wrap items-center gap-2">
-            <Badge tone="rose">Private &amp; Safe</Badge>
-            <Badge tone="indigo">Viewing as: {currentRole.shortLabel}</Badge>
+            <Badge tone="danger">Private &amp; Safe</Badge>
+            <Badge tone="primary">Viewing as: {currentRole.shortLabel}</Badge>
           </div>
-          <h2 className="font-display text-2xl font-extrabold text-white sm:text-3xl">
+          <h2 className="font-display text-2xl font-extrabold text-[var(--color-text)] sm:text-3xl">
             Confidential Complaints
           </h2>
-          <p className="mt-1 text-sm text-slate-400">
+          <p className="mt-1 text-sm text-[var(--color-text-secondary)]">
             Report harassment, ragging, or safety issues privately or anonymously.
           </p>
         </div>
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2">
-        {/* Left: Officer Inbox (for Grievance Officer) OR File Complaint (for Students) */}
+        {/* Left: Officer Inbox OR File Complaint */}
         {isOfficer ? (
-          <Card tone="rose" className="p-5 sm:p-6">
-            <h3 className="font-display text-lg font-bold text-white">
+          <Card tone="danger" className="p-5 sm:p-6">
+            <h3 className="font-display text-lg font-bold text-[var(--color-text)]">
               Officer Complaint Inbox ({grievances.length})
             </h3>
-            <p className="mt-1 text-xs text-slate-400">
+            <p className="mt-1 text-xs text-[var(--color-text-secondary)]">
               Click a complaint to inspect protected details and reply.
             </p>
             <div className="mt-4 space-y-2.5">
               {grievances.length === 0 && (
-                <div className="rounded-xl border border-dashed border-white/15 p-6 text-center text-xs text-slate-400">
+                <div className="rounded-xl border border-dashed border-[var(--color-border)] p-6 text-center text-xs text-[var(--color-text-secondary)]">
                   No private complaints submitted yet.
                 </div>
               )}
@@ -197,16 +196,20 @@ export default function GrievancePortalView({
                   onClick={() => setReceiptLookup(g.receiptCode)}
                   className={`w-full rounded-xl border p-3.5 text-left transition ${
                     activeCase?.id === g.id
-                      ? 'border-rose-400/50 bg-rose-500/15'
-                      : 'border-white/10 bg-[#060913]/80 hover:border-white/25'
+                      ? 'border-[var(--color-error)] bg-[var(--color-error-bg)]'
+                      : 'border-[var(--color-border)] bg-[var(--color-surface-elevated)] hover:border-[var(--color-primary)]'
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-mono text-xs font-bold text-white">{g.id} · {g.category}</span>
+                    <span className="font-mono text-xs font-bold text-[var(--color-text)]">
+                      {g.id} · {g.category}
+                    </span>
                     <Badge tone="warning">{g.clockRemainingDays}d left</Badge>
                   </div>
-                  <p className="mt-1 line-clamp-2 text-xs text-slate-300">{g.summary}</p>
-                  <p className="mt-1.5 font-mono text-[10px] text-cyan-300">
+                  <p className="mt-1 line-clamp-2 text-xs text-[var(--color-text-secondary)]">
+                    {g.summary}
+                  </p>
+                  <p className="mt-1.5 font-mono text-[10px] text-[var(--color-primary)]">
                     Code: {g.receiptCode} · {g.mode}
                   </p>
                 </button>
@@ -214,138 +217,142 @@ export default function GrievancePortalView({
             </div>
           </Card>
         ) : (
-          <Card tone="rose" className="p-5 sm:p-6">
-          <h3 className="font-display text-lg font-bold text-white">
-            File a Private Complaint
-          </h3>
+          <Card tone="danger" className="p-5 sm:p-6">
+            <h3 className="font-display text-lg font-bold text-[var(--color-text)]">
+              File a Private Complaint
+            </h3>
 
-          <form onSubmit={handleSubmitGrievance} className="mt-4 space-y-4">
-            {/* Dual Reporting Modes */}
-            <div className="grid grid-cols-2 gap-2 rounded-2xl border border-white/10 bg-[#060913] p-1">
-              {[
-                { val: 'True Anonymous', label: 'Anonymous (No Name)' },
-                { val: 'Confidential (Protected ID)', label: 'With My Name (Private)' },
-              ].map((m) => (
-                <button
-                  key={m.val}
-                  type="button"
-                  onClick={() => setMode(m.val)}
-                  className={`rounded-xl px-3 py-2 text-xs font-semibold transition ${
-                    mode === m.val
-                      ? 'bg-rose-500/20 text-rose-200 ring-1 ring-rose-400/45'
-                      : 'text-slate-400 hover:text-white'
-                  }`}
-                >
-                  {m.label}
-                </button>
-              ))}
-            </div>
-
-            {mode === 'True Anonymous' ? (
-              <div className="flex items-center gap-2.5 rounded-xl border border-emerald-400/25 bg-emerald-500/10 px-3.5 py-2.5 text-xs text-emerald-200">
-                <EyeOff className="h-4 w-4 shrink-0 text-emerald-300" />
-                <span>
-                  No login needed. You will get a private 16-character code to track replies.
-                </span>
+            <form onSubmit={handleSubmitGrievance} className="mt-4 space-y-4">
+              {/* Dual Reporting Modes */}
+              <div className="grid grid-cols-2 gap-2 rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg)] p-1">
+                {[
+                  { val: 'True Anonymous', label: 'Anonymous (No Name)' },
+                  { val: 'Confidential (Protected ID)', label: 'With My Name (Private)' },
+                ].map((m) => (
+                  <button
+                    key={m.val}
+                    type="button"
+                    onClick={() => setMode(m.val)}
+                    className={`rounded-xl px-3 py-2 text-xs font-semibold transition ${
+                      mode === m.val
+                        ? 'bg-[var(--color-error-bg)] text-[var(--color-error)] ring-1 ring-[var(--color-error)]/35'
+                        : 'text-[var(--color-text-secondary)] hover:text-[var(--color-text)]'
+                    }`}
+                  >
+                    {m.label}
+                  </button>
+                ))}
               </div>
-            ) : (
+
+              {mode === 'True Anonymous' ? (
+                <div className="flex items-center gap-2.5 rounded-xl border border-[var(--color-success)]/30 bg-[var(--color-success-bg)] px-3.5 py-2.5 text-xs text-[var(--color-success)]">
+                  <EyeOff className="h-4 w-4 shrink-0" />
+                  <span>
+                    No identity stored. You will receive a private 16-character code to track replies.
+                  </span>
+                </div>
+              ) : (
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-[var(--color-text)]">
+                    Your Name &amp; Roll No (Only the Grievance Officer can see this)
+                  </label>
+                  <input
+                    type="text"
+                    value={studentIdentity}
+                    onChange={(e) => setStudentIdentity(e.target.value)}
+                    placeholder="Enter your name and roll number"
+                    className="nv-input w-full rounded-xl px-3.5 py-2.5 text-sm"
+                  />
+                </div>
+              )}
+
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-[var(--color-text)]">
+                    Issue Type
+                  </label>
+                  <select
+                    value={category}
+                    onChange={(e) => setCategory(e.target.value)}
+                    className="nv-input w-full rounded-xl px-3 py-2.5 text-sm"
+                  >
+                    <option>Harassment / Misconduct</option>
+                    <option>Bullying / Ragging</option>
+                    <option>Discrimination / Bias</option>
+                    <option>Retaliation / Safety Threat</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-[var(--color-text)]">
+                    Policy / Timeline
+                  </label>
+                  <select
+                    value={framework}
+                    onChange={(e) => setFramework(e.target.value)}
+                    className="nv-input w-full rounded-xl px-3 py-2.5 text-sm"
+                  >
+                    {Object.keys(STATUTORY_FRAMEWORKS).map((fw) => (
+                      <option key={fw} value={fw}>
+                        {fw}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
               <div>
-                <label className="mb-1 block text-xs font-medium text-slate-300">
-                  Your Name &amp; Roll No (Only the Grievance Officer can see this)
+                <label className="mb-1 block text-xs font-medium text-[var(--color-text)]">
+                  Who is involved? (Optional — we will keep this away from them)
                 </label>
                 <input
                   type="text"
-                  value={studentIdentity}
-                  onChange={(e) => setStudentIdentity(e.target.value)}
-                  placeholder="Enter your name and roll number"
-                  className="w-full rounded-xl border border-white/10 bg-[#060913] px-3.5 py-2.5 text-sm text-white focus:outline-none"
+                  value={namedPerson}
+                  onChange={(e) => setNamedPerson(e.target.value)}
+                  placeholder="e.g., Hostel Warden (Block C)"
+                  className="nv-input w-full rounded-xl px-3.5 py-2.5 text-sm"
                 />
               </div>
-            )}
-
-            <div className="grid gap-3 sm:grid-cols-2">
-              <div>
-                <label className="mb-1 block text-xs font-medium text-slate-300">Issue Type</label>
-                <select
-                  value={category}
-                  onChange={(e) => setCategory(e.target.value)}
-                  className="w-full rounded-xl border border-white/10 bg-[#060913] px-3 py-2.5 text-sm text-white"
-                >
-                  <option>Harassment / Misconduct</option>
-                  <option>Bullying / Ragging</option>
-                  <option>Discrimination / Bias</option>
-                  <option>Retaliation / Safety Threat</option>
-                </select>
-              </div>
 
               <div>
-                <label className="mb-1 block text-xs font-medium text-slate-300">
-                  Policy / Timeline
+                <label className="mb-1 block text-xs font-medium text-[var(--color-text)]">
+                  What happened? *
                 </label>
-                <select
-                  value={framework}
-                  onChange={(e) => setFramework(e.target.value)}
-                  className="w-full rounded-xl border border-white/10 bg-[#060913] px-3 py-2.5 text-sm text-white"
-                >
-                  {Object.keys(STATUTORY_FRAMEWORKS).map((fw) => (
-                    <option key={fw} value={fw}>{fw}</option>
-                  ))}
-                </select>
+                <textarea
+                  required
+                  rows={3}
+                  value={summary}
+                  onChange={(e) => setSummary(e.target.value)}
+                  placeholder="Share details safely..."
+                  className="nv-input w-full rounded-xl px-3.5 py-2.5 text-sm"
+                />
               </div>
-            </div>
 
-            <div>
-              <label className="mb-1 block text-xs font-medium text-slate-300">
-                Who is involved? (Optional — we will keep this away from them)
-              </label>
-              <input
-                type="text"
-                value={namedPerson}
-                onChange={(e) => setNamedPerson(e.target.value)}
-                placeholder="e.g., Hostel Warden (Block C)"
-                className="w-full rounded-xl border border-white/10 bg-[#060913] px-3.5 py-2.5 text-sm text-white focus:outline-none"
-              />
-            </div>
+              <Button variant="danger" type="submit" className="w-full">
+                <FileWarning className="h-4 w-4" />
+                Submit Private Complaint
+              </Button>
 
-            <div>
-              <label className="mb-1 block text-xs font-medium text-slate-300">
-                What happened? *
-              </label>
-              <textarea
-                required
-                rows={3}
-                value={summary}
-                onChange={(e) => setSummary(e.target.value)}
-                placeholder="Share details safely..."
-                className="w-full rounded-xl border border-white/10 bg-[#060913] px-3.5 py-2.5 text-sm text-white focus:outline-none"
-              />
-            </div>
-
-            <Button variant="danger" type="submit" className="w-full">
-              <FileWarning className="h-4 w-4" />
-              Submit Private Complaint
-            </Button>
-
-            {lastCreatedCode && (
-              <div className="rounded-xl border border-cyan-400/40 bg-cyan-500/10 p-3.5 text-xs">
-                <p className="font-semibold text-cyan-200">
-                  Save Your 16-Character Anonymous Receipt Code:
-                </p>
-                <p className="mt-1 font-mono text-base font-bold tracking-wider text-white">
-                  {lastCreatedCode}
-                </p>
-              </div>
-            )}
-          </form>
-        </Card>
+              {lastCreatedCode && (
+                <div className="rounded-xl border border-[var(--color-primary)]/35 bg-[var(--color-primary-soft)] p-3.5 text-xs">
+                  <p className="font-semibold text-[var(--color-primary)]">
+                    Save Your 16-Character Anonymous Receipt Code:
+                  </p>
+                  <p className="mt-1 font-mono text-base font-bold tracking-wider text-[var(--color-text)]">
+                    {lastCreatedCode}
+                  </p>
+                </div>
+              )}
+            </form>
+          </Card>
         )}
 
         {/* Right: Receipt Lookup, Encrypted Two-Way Chat, Statutory Clock & Audit Log */}
         <div className="space-y-4">
-          <Card tone="cyan" className="p-5">
+          <Card tone="primary" className="p-5">
             <div className="flex items-center justify-between">
-              <h3 className="flex items-center gap-2 font-display text-lg font-bold text-white">
-                <KeyRound className="h-4 w-4 text-cyan-300" />
+              <h3 className="flex items-center gap-2 font-display text-lg font-bold text-[var(--color-text)]">
+                <KeyRound className="h-4 w-4 text-[var(--color-primary)]" />
                 16-Char Receipt Status &amp; Two-Way Messaging
               </h3>
             </div>
@@ -356,18 +363,18 @@ export default function GrievancePortalView({
                 value={receiptLookup}
                 onChange={(e) => setReceiptLookup(e.target.value)}
                 placeholder="Enter 16-char code (e.g., NVR2-8K4M-7PXQ-38VL)"
-                className="flex-1 rounded-xl border border-white/10 bg-[#060913] px-3.5 py-2 font-mono text-xs text-white focus:outline-none"
+                className="nv-input flex-1 rounded-xl px-3.5 py-2 font-mono text-xs"
               />
             </div>
 
             {activeCase ? (
               <div className="mt-4 space-y-4">
-                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 bg-[#060913]/80 p-3 text-xs">
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-elevated)] p-3 text-xs">
                   <div>
-                    <p className="font-semibold text-white">
+                    <p className="font-semibold text-[var(--color-text)]">
                       {activeCase.id} · {activeCase.category}
                     </p>
-                    <p className="text-[11px] text-slate-400">
+                    <p className="text-[11px] text-[var(--color-text-secondary)]">
                       Identity: {isOfficer ? activeCase.protectedIdentity : 'Protected / Masked'}
                     </p>
                   </div>
@@ -378,30 +385,33 @@ export default function GrievancePortalView({
                 </div>
 
                 {/* COI Routing Proof */}
-                <div className="rounded-xl border border-emerald-400/25 bg-emerald-500/10 p-3 text-xs">
-                  <p className="flex items-center gap-1.5 font-semibold text-emerald-300">
+                <div className="rounded-xl border border-[var(--color-success)]/30 bg-[var(--color-success-bg)] p-3 text-xs">
+                  <p className="flex items-center gap-1.5 font-semibold text-[var(--color-success)]">
                     <UserX className="h-3.5 w-3.5" />
                     COI-Aware Routing Active
                   </p>
-                  <p className="mt-1 text-slate-200">
+                  <p className="mt-1 text-[var(--color-text)]">
                     <strong>Assigned:</strong> {activeCase.coiRouting.assignedAuthority}
                   </p>
                   {activeCase.coiRouting.excludedAuthorities.length > 0 && (
-                    <p className="mt-0.5 text-rose-200">
+                    <p className="mt-0.5 text-[var(--color-error)]">
                       <strong>Excluded:</strong> {activeCase.coiRouting.excludedAuthorities.join(', ')}
                     </p>
                   )}
                 </div>
 
                 {/* Two-way encrypted messages */}
-                <div className="max-h-44 space-y-2 overflow-y-auto rounded-xl border border-white/10 bg-[#060913] p-3">
+                <div className="max-h-44 space-y-2 overflow-y-auto rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-elevated)] p-3">
                   {activeCase.messages.map((m, i) => (
-                    <div key={i} className="rounded-lg bg-white/[0.04] p-2.5 text-xs">
-                      <div className="flex justify-between text-[10px] text-cyan-300">
+                    <div
+                      key={i}
+                      className="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] p-2.5 text-xs"
+                    >
+                      <div className="flex justify-between text-[10px] text-[var(--color-primary)]">
                         <span className="font-semibold">{m.sender}</span>
-                        <span className="text-slate-400">{m.time}</span>
+                        <span className="text-[var(--color-text-secondary)]">{m.time}</span>
                       </div>
-                      <p className="mt-1 text-slate-200">{m.text}</p>
+                      <p className="mt-1 text-[var(--color-text)]">{m.text}</p>
                     </div>
                   ))}
                 </div>
@@ -412,7 +422,7 @@ export default function GrievancePortalView({
                     value={twoWayMessage}
                     onChange={(e) => setTwoWayMessage(e.target.value)}
                     placeholder="Send encrypted two-way update..."
-                    className="flex-1 rounded-xl border border-white/10 bg-[#060913] px-3 py-2 text-xs text-white focus:outline-none"
+                    className="nv-input flex-1 rounded-xl px-3 py-2 text-xs"
                   />
                   <Button size="sm" type="submit">
                     <Send className="h-3.5 w-3.5" />
@@ -421,22 +431,22 @@ export default function GrievancePortalView({
                 </form>
 
                 {/* Immutable Audit Log */}
-                <div className="rounded-xl border border-white/10 bg-white/[0.02] p-3">
-                  <p className="mb-2 flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                    <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" />
+                <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-elevated)] p-3">
+                  <p className="mb-2 flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--color-text-secondary)]">
+                    <CheckCircle2 className="h-3.5 w-3.5 text-[var(--color-success)]" />
                     Immutable Access Audit Log
                   </p>
-                  <div className="space-y-1 font-mono text-[10px] text-slate-300">
+                  <div className="space-y-1 font-mono text-[10px] text-[var(--color-text-secondary)]">
                     {activeCase.auditLog.map((entry, idx) => (
                       <div key={idx}>
-                        [{entry.timestamp}] <strong>{entry.actor}:</strong> {entry.action}
+                        [{entry.timestamp}] <strong className="text-[var(--color-text)]">{entry.actor}:</strong> {entry.action}
                       </div>
                     ))}
                   </div>
                 </div>
               </div>
             ) : (
-              <p className="mt-4 text-xs text-slate-400">
+              <p className="mt-4 text-xs text-[var(--color-text-secondary)]">
                 No Track 2 case found for that 16-character receipt code.
               </p>
             )}

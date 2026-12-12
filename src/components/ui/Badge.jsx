@@ -1,19 +1,20 @@
 import React from 'react';
 
 const TONE_CLASSES = {
-  cyan: 'border-cyan-400/35 bg-cyan-500/10 text-cyan-200',
-  success: 'border-emerald-400/35 bg-emerald-500/15 text-emerald-300',
-  warning: 'border-amber-400/35 bg-amber-500/15 text-amber-200',
-  danger: 'border-rose-400/35 bg-rose-500/15 text-rose-200',
-  indigo: 'border-indigo-400/35 bg-indigo-500/15 text-indigo-200',
-  neutral: 'border-white/15 bg-white/5 text-slate-300',
+  primary: 'border-[var(--color-primary)]/30 bg-[var(--color-primary-soft)] text-[var(--color-primary)]',
+  cyan: 'border-[var(--color-primary)]/30 bg-[var(--color-primary-soft)] text-[var(--color-primary)]',
+  indigo: 'border-[var(--color-primary)]/30 bg-[var(--color-primary-soft)] text-[var(--color-primary)]',
+  success: 'border-[var(--color-success)]/30 bg-[var(--color-success-bg)] text-[var(--color-success)]',
+  warning: 'border-[var(--color-warning)]/30 bg-[var(--color-warning-bg)] text-[var(--color-warning)]',
+  danger: 'border-[var(--color-error)]/30 bg-[var(--color-error-bg)] text-[var(--color-error)]',
+  neutral: 'border-[var(--color-border)] bg-[var(--color-surface-elevated)] text-[var(--color-text-secondary)]',
 };
 
-export function Badge({ tone = 'cyan', className = '', children }) {
+export function Badge({ tone = 'primary', className = '', children }) {
   return (
     <span
       className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-0.5 font-mono text-[11px] font-medium leading-tight ${
-        TONE_CLASSES[tone] || TONE_CLASSES.cyan
+        TONE_CLASSES[tone] || TONE_CLASSES.primary
       } ${className}`}
     >
       {children}

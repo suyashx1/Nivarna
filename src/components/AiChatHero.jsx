@@ -1,7 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import {
   Send,
-  Sparkles,
   Bot,
   User,
   ImagePlus,
@@ -18,6 +17,7 @@ import {
   ThumbsUp,
   Search,
 } from 'lucide-react';
+import NivarnaLogo from './NivarnaLogo';
 import { runAiCampusSearch } from '../services/geminiMatcher';
 import { fetchLiveDatabaseSnapshotForAi } from '../services/firebaseStore';
 
@@ -46,21 +46,148 @@ function getResolutionBadgeMeta(status) {
     case 'resolved':
       return {
         label: 'Resolved',
-        className: 'bg-emerald-500/20 text-emerald-200 ring-1 ring-emerald-400/40',
+        className:
+          'border border-[var(--color-success)]/30 bg-[var(--color-success-bg)] text-[var(--color-success)]',
       };
     case 'in_progress':
       return {
         label: 'In Progress',
-        className: 'bg-amber-500/20 text-amber-200 ring-1 ring-amber-400/40',
+        className:
+          'border border-[var(--color-warning)]/30 bg-[var(--color-warning-bg)] text-[var(--color-warning)]',
       };
     case 'open':
       return {
         label: 'Open',
-        className: 'bg-cyan-500/20 text-cyan-200 ring-1 ring-cyan-400/40',
+        className:
+          'border border-[var(--color-primary)]/30 bg-[var(--color-primary-soft)] text-[var(--color-primary)]',
       };
     default:
       return null;
   }
+}
+
+function renderInlineFormatting(text) {
+  const parts = String(text || '').split(/(\*\*[^*]+\*\*|`[^`]+`)/g);
+  return parts.map((part, idx) => {
+    if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
+      return (
+        <strong key={idx} className="font-semibold text-[var(--color-text)]">
+          {part.slice(2, -2)}
+        </strong>
+      );
+    }
+    if (part.startsWith('`') && part.endsWith('`') && part.length > 2) {
+      return (
+        <code
+          key={idx}
+          className="rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] px-1.5 py-0.5 font-mono text-xs text-[var(--color-primary)]"
+        >
+          {part.slice(1, -1)}
+        </code>
+      );
+    }
+    return <React.Fragment key={idx}>{part}</React.Fragment>;
+  });
+}
+
+function FormattedAiMessage({ text }) {
+  const lines = String(text || '').split(/\r?\n/);
+  const blocks = [];
+  let listBuffer = null;
+
+  const flushList = () => {
+    if (listBuffer) {
+      blocks.push(listBuffer);
+      listBuffer = null;
+    }
+  };
+
+  for (const rawLine of lines) {
+    const line = rawLine.trim();
+    if (!line) {
+      flushList();
+      continue;
+    }
+
+    const headingMatch = line.match(/^#{1,3}\s+(.+)$/);
+    if (headingMatch) {
+      flushList();
+      blocks.push({ type: 'heading', content: headingMatch[1] });
+      continue;
+    }
+
+    const bulletMatch = line.match(/^[-*•]\s+(.+)$/);
+    if (bulletMatch) {
+      if (!listBuffer || listBuffer.type !== 'ul') {
+        flushList();
+        listBuffer = { type: 'ul', items: [] };
+      }
+      listBuffer.items.push(bulletMatch[1]);
+      continue;
+    }
+
+    const orderedMatch = line.match(/^(\d+)[.)]\s+(.+)$/);
+    if (orderedMatch) {
+      if (!listBuffer || listBuffer.type !== 'ol') {
+        flushList();
+        listBuffer = { type: 'ol', items: [] };
+      }
+      listBuffer.items.push({ num: orderedMatch[1], content: orderedMatch[2] });
+      continue;
+    }
+
+    flushList();
+    blocks.push({ type: 'p', content: line });
+  }
+  flushList();
+
+  return (
+    <div className="space-y-2.5 text-sm leading-relaxed text-[var(--color-text-secondary)] sm:text-[15px]">
+      {blocks.map((block, index) => {
+        if (block.type === 'heading') {
+          return (
+            <h4
+              key={index}
+              className="pt-1 font-display text-xs font-bold uppercase tracking-wider text-[var(--color-primary)]"
+            >
+              {renderInlineFormatting(block.content)}
+            </h4>
+          );
+        }
+        if (block.type === 'ul') {
+          return (
+            <ul key={index} className="space-y-1.5 pl-1">
+              {block.items.map((item, i) => (
+                <li key={i} className="flex items-start gap-2.5">
+                  <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--color-primary)]" />
+                  <span>{renderInlineFormatting(item)}</span>
+                </li>
+              ))}
+            </ul>
+          );
+        }
+        if (block.type === 'ol') {
+          return (
+            <ol key={index} className="space-y-1.5 pl-1">
+              {block.items.map((item, i) => (
+                <li key={i} className="flex items-start gap-2.5">
+                  <span className="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-[var(--color-primary)]/30 bg-[var(--color-primary-soft)] font-mono text-[11px] font-bold text-[var(--color-primary)]">
+                    {item.num}
+                  </span>
+                  <span>{renderInlineFormatting(item.content)}</span>
+                </li>
+              ))}
+            </ol>
+          );
+        }
+        return (
+          <p key={index} className="font-medium text-[var(--color-text)]">
+            {renderInlineFormatting(block.content)}
+          </p>
+        );
+      })}
+    </div>
+  );
 }
 
 export default function AiChatHero({
@@ -203,24 +330,22 @@ export default function AiChatHero({
           hasConversation ? 'mb-6 max-w-3xl' : 'mb-8 max-w-3xl pt-3 sm:pt-6'
         }`}
       >
-        <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-cyan-400/25 bg-cyan-500/10 px-3.5 py-1 text-xs font-medium text-cyan-200 shadow-sm">
-          <Sparkles className="h-3.5 w-3.5 text-cyan-300" />
+        <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-[var(--color-border)] bg-[var(--color-surface)] px-3.5 py-1 text-xs font-semibold text-[var(--color-primary)]">
+          <NivarnaLogo size={16} />
           <span>College Helpdesk AI</span>
         </div>
 
         <h1
-          className={`font-display font-extrabold tracking-tight text-white transition-all ${
+          className={`font-display font-extrabold tracking-tight text-[var(--color-text)] transition-all ${
             hasConversation ? 'text-2xl sm:text-3xl' : 'text-3xl sm:text-5xl'
           }`}
         >
           How can we{' '}
-          <span className="bg-gradient-to-r from-cyan-300 via-indigo-300 to-emerald-300 bg-clip-text text-transparent">
-            help you today?
-          </span>
+          <span className="text-[var(--color-primary)]">help you today?</span>
         </h1>
 
         {!hasConversation && (
-          <p className="mx-auto mt-3 max-w-xl text-sm text-slate-300 sm:text-base">
+          <p className="mx-auto mt-3 max-w-xl text-sm text-[var(--color-text-secondary)] sm:text-base">
             Report a campus repair, file a private complaint, or find lost &amp; found items.
           </p>
         )}
@@ -237,16 +362,16 @@ export default function AiChatHero({
               }`}
             >
               {msg.role === 'assistant' && (
-                <div className="mt-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-cyan-400/30 bg-gradient-to-br from-cyan-500/20 to-indigo-500/20 text-cyan-300">
-                  <Bot className="h-5 w-5" />
+                <div className="mt-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-1.5">
+                  <NivarnaLogo size={24} />
                 </div>
               )}
 
               <div
                 className={`max-w-[92%] sm:max-w-[85%] ${
                   msg.role === 'user'
-                    ? 'rounded-2xl rounded-tr-sm border border-indigo-400/30 bg-gradient-to-br from-indigo-500/25 to-cyan-500/15 px-4 py-3 text-slate-100 shadow-lg shadow-indigo-950/30'
-                    : 'w-full rounded-2xl rounded-tl-sm border border-white/10 bg-white/[0.04] p-4 shadow-xl shadow-black/30 backdrop-blur-xl sm:p-5'
+                    ? 'rounded-2xl rounded-tr-sm border border-[var(--color-primary)]/30 bg-[var(--color-primary-soft)] px-4 py-3 text-[var(--color-text)]'
+                    : 'nv-card w-full rounded-2xl rounded-tl-sm p-4 sm:p-5'
                 }`}
               >
                 {msg.role === 'user' ? (
@@ -256,7 +381,7 @@ export default function AiChatHero({
                       <img
                         src={msg.image}
                         alt={msg.imageName || 'Attached item'}
-                        className="mt-2.5 max-h-40 rounded-xl border border-white/15 object-cover"
+                        className="mt-2.5 max-h-40 rounded-xl border border-[var(--color-border)] object-cover"
                       />
                     )}
                   </div>
@@ -264,8 +389,8 @@ export default function AiChatHero({
                   <div className="space-y-4">
                     {/* Gemini Engine + Resolution + Keyword Extraction Chips */}
                     {msg.extracted && (
-                      <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-white/10 bg-[#070B16]/80 px-3 py-2">
-                        <span className="mr-1 inline-flex items-center gap-1 font-mono text-[11px] font-medium text-cyan-300">
+                      <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-elevated)] px-3 py-2">
+                        <span className="mr-1 inline-flex items-center gap-1 font-mono text-[11px] font-semibold text-[var(--color-primary)]">
                           <Cpu className="h-3.5 w-3.5" />
                           {msg.usedGemini ? 'Gemini + Live DB' : 'Smart Router'}
                         </span>
@@ -278,7 +403,7 @@ export default function AiChatHero({
                             {getResolutionBadgeMeta(msg.resolutionStatus).label}
                           </span>
                         )}
-                        <span className="rounded-md bg-indigo-500/20 px-2 py-0.5 font-mono text-[11px] font-medium text-indigo-200 ring-1 ring-indigo-400/30">
+                        <span className="rounded-md bg-[var(--color-primary-soft)] px-2 py-0.5 font-mono text-[11px] font-semibold text-[var(--color-primary)]">
                           {msg.domain === 'track1'
                             ? 'Repairs'
                             : msg.domain === 'track2'
@@ -290,7 +415,7 @@ export default function AiChatHero({
                         {msg.extracted.keywords.slice(0, 4).map((kw) => (
                           <span
                             key={kw}
-                            className="rounded-md bg-cyan-500/15 px-2 py-0.5 font-mono text-[11px] text-cyan-200 ring-1 ring-cyan-400/25"
+                            className="rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] px-2 py-0.5 font-mono text-[11px] text-[var(--color-text-secondary)]"
                           >
                             {kw}
                           </span>
@@ -298,26 +423,24 @@ export default function AiChatHero({
                       </div>
                     )}
 
-                    <p className="text-sm font-medium leading-relaxed text-slate-100 sm:text-base">
-                      {msg.text}
-                    </p>
+                    <FormattedAiMessage text={msg.text} />
 
                     {/* Track 2: Isolated Grievance Routing Card */}
                     {msg.domain === 'track2' && (
-                      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-rose-400/30 bg-rose-500/10 p-4">
+                      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--color-error)]/30 bg-[var(--color-error-bg)] p-4">
                         <div className="space-y-1">
-                          <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-rose-200">
+                          <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[var(--color-error)]">
                             <Lock className="h-3.5 w-3.5" />
                             Strictly Isolated Channel · Protected ID or True Anonymous
                           </p>
-                          <p className="text-xs text-slate-300">
+                          <p className="text-xs text-[var(--color-text-secondary)]">
                             EXIF/metadata stripped · 16-char receipt code · COI exclusion · UGC/POSH clocks
                           </p>
                         </div>
                         <button
                           type="button"
                           onClick={() => onNavigateSection('grievances')}
-                          className="inline-flex items-center gap-1.5 rounded-xl bg-rose-500 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-rose-400"
+                          className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--color-error)] px-3.5 py-2 text-xs font-semibold text-[var(--color-on-primary)] transition hover:opacity-90"
                         >
                           Open Grievance Vault
                           <ArrowUpRight className="h-3.5 w-3.5" />
@@ -331,36 +454,36 @@ export default function AiChatHero({
                         {msg.opsMatches.map(({ ticket }) => (
                           <div
                             key={ticket.id}
-                            className="rounded-2xl border border-cyan-400/30 bg-[#070B16]/85 p-4"
+                            className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface-elevated)] p-4"
                           >
                             <div className="flex flex-wrap items-start justify-between gap-2">
                               <div>
                                 <div className="flex flex-wrap items-center gap-1.5 font-mono text-[11px]">
-                                  <span className="rounded bg-indigo-500/20 px-2 py-0.5 text-indigo-200">
+                                  <span className="rounded bg-[var(--color-primary-soft)] px-2 py-0.5 text-[var(--color-primary)]">
                                     {ticket.id}
                                   </span>
-                                  <span className="rounded bg-cyan-500/15 px-2 py-0.5 text-cyan-200">
+                                  <span className="rounded border border-[var(--color-border)] bg-[var(--color-surface)] px-2 py-0.5 text-[var(--color-text-secondary)]">
                                     {ticket.path}
                                   </span>
                                   <span
-                                    className={`rounded px-2 py-0.5 ${
+                                    className={`rounded px-2 py-0.5 font-semibold ${
                                       ticket.stage === 'Closed'
-                                        ? 'bg-emerald-500/20 text-emerald-300'
-                                        : 'bg-amber-500/20 text-amber-200'
+                                        ? 'bg-[var(--color-success-bg)] text-[var(--color-success)]'
+                                        : 'bg-[var(--color-warning-bg)] text-[var(--color-warning)]'
                                     }`}
                                   >
                                     {ticket.stage === 'Closed' ? 'Resolved · Closed' : ticket.stage}
                                   </span>
                                   {ticket.approvalId && (
-                                    <span className="rounded bg-emerald-500/20 px-2 py-0.5 text-emerald-300">
+                                    <span className="rounded bg-[var(--color-success-bg)] px-2 py-0.5 text-[var(--color-success)]">
                                       Approval {ticket.approvalId}
                                     </span>
                                   )}
                                 </div>
-                                <h3 className="mt-1.5 font-display text-base font-bold text-white">
+                                <h3 className="mt-1.5 font-display text-base font-bold text-[var(--color-text)]">
                                   {ticket.title}
                                 </h3>
-                                <p className="mt-1 text-xs text-slate-300">
+                                <p className="mt-1 text-xs text-[var(--color-text-secondary)]">
                                   {ticket.block} · {ticket.floor} · {ticket.room} · Stage: {ticket.stage}
                                 </p>
                               </div>
@@ -369,7 +492,7 @@ export default function AiChatHero({
                                 <button
                                   type="button"
                                   onClick={() => onUpvoteOpsTicket?.(ticket.id)}
-                                  className="inline-flex items-center gap-1.5 rounded-xl border border-amber-400/35 bg-amber-500/15 px-3 py-1.5 text-xs font-semibold text-amber-200 hover:bg-amber-500/25"
+                                  className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--color-warning)]/35 bg-[var(--color-warning-bg)] px-3 py-1.5 text-xs font-semibold text-[var(--color-warning)]"
                                 >
                                   <ThumbsUp className="h-3.5 w-3.5" />
                                   Affected Too (+1 · {ticket.affectedCount})
@@ -377,7 +500,7 @@ export default function AiChatHero({
                                 <button
                                   type="button"
                                   onClick={() => onNavigateSection('ops')}
-                                  className="inline-flex items-center gap-1 rounded-xl bg-cyan-400 px-3 py-1.5 text-xs font-semibold text-slate-950"
+                                  className="inline-flex items-center gap-1 rounded-xl bg-[var(--color-primary)] px-3 py-1.5 text-xs font-semibold text-[var(--color-on-primary)] hover:bg-[var(--color-primary-hover)]"
                                 >
                                   Open in Campus Ops
                                   <ArrowUpRight className="h-3.5 w-3.5" />
@@ -391,23 +514,23 @@ export default function AiChatHero({
 
                     {/* Track 1: New Fault AI Triage Proposal */}
                     {msg.domain === 'track1' && msg.opsMatches.length === 0 && msg.triageProposal && (
-                      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-400/30 bg-emerald-500/10 p-4">
+                      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--color-success)]/30 bg-[var(--color-success-bg)] p-4">
                         <div className="space-y-1 text-xs">
-                          <p className="font-bold text-emerald-200">
+                          <p className="font-bold text-[var(--color-success)]">
                             Proposed Dept: {msg.triageProposal.primaryDept}
                             {msg.triageProposal.supportingDepts.length
                               ? ` + ${msg.triageProposal.supportingDepts.join(' + ')}`
                               : ''}{' '}
                             · {msg.triageProposal.urgency}
                           </p>
-                          <p className="text-slate-300">
+                          <p className="text-[var(--color-text-secondary)]">
                             Zero-QR Directory checks for room duplicates before creating a ticket.
                           </p>
                         </div>
                         <button
                           type="button"
                           onClick={() => onNavigateSection('ops')}
-                          className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-cyan-400 to-indigo-500 px-3.5 py-2 text-xs font-semibold text-slate-950"
+                          className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--color-primary)] px-3.5 py-2 text-xs font-semibold text-[var(--color-on-primary)] hover:bg-[var(--color-primary-hover)]"
                         >
                           Report in Campus Ops
                           <ArrowUpRight className="h-3.5 w-3.5" />
@@ -421,20 +544,21 @@ export default function AiChatHero({
                         {msg.matchedCases.map((c) => (
                           <div
                             key={c.id}
-                            className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-emerald-400/30 bg-[#070B16]/85 p-3.5 text-xs"
+                            className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[var(--color-success)]/30 bg-[var(--color-surface-elevated)] p-3.5 text-xs"
                           >
                             <div>
-                              <span className="font-mono text-[11px] text-emerald-300">{c.id}</span>
-                              <p className="font-semibold text-white">{c.title}</p>
-                              <p className="text-slate-400">
-                                Status:{' '}
-                                <strong className="text-emerald-200">{c.status}</strong>
+                              <span className="font-mono text-[11px] font-semibold text-[var(--color-success)]">
+                                {c.id}
+                              </span>
+                              <p className="font-semibold text-[var(--color-text)]">{c.title}</p>
+                              <p className="text-[var(--color-text-secondary)]">
+                                Status: <strong className="text-[var(--color-success)]">{c.status}</strong>
                               </p>
                             </div>
                             <button
                               type="button"
                               onClick={() => onNavigateSection('matches')}
-                              className="inline-flex items-center gap-1 rounded-xl bg-emerald-400/20 px-3 py-1.5 font-semibold text-emerald-200 hover:bg-emerald-400/30"
+                              className="inline-flex items-center gap-1 rounded-xl bg-[var(--color-success-bg)] px-3 py-1.5 font-semibold text-[var(--color-success)]"
                             >
                               View Match
                               <ArrowUpRight className="h-3.5 w-3.5" />
@@ -449,24 +573,24 @@ export default function AiChatHero({
                         {msg.grievanceMatches.map((g) => (
                           <div
                             key={g.id}
-                            className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-rose-400/30 bg-[#070B16]/85 p-3.5 text-xs"
+                            className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[var(--color-error)]/30 bg-[var(--color-surface-elevated)] p-3.5 text-xs"
                           >
                             <div>
-                              <span className="font-mono text-[11px] text-rose-300">
+                              <span className="font-mono text-[11px] font-semibold text-[var(--color-error)]">
                                 {g.id} · Receipt {g.receiptCode}
                               </span>
-                              <p className="font-semibold text-white">
+                              <p className="font-semibold text-[var(--color-text)]">
                                 {g.category} ({g.framework})
                               </p>
-                              <p className="text-slate-400">
-                                Status: <strong className="text-rose-200">{g.status}</strong> ·{' '}
+                              <p className="text-[var(--color-text-secondary)]">
+                                Status: <strong className="text-[var(--color-error)]">{g.status}</strong> ·{' '}
                                 {g.clockRemainingDays} days left
                               </p>
                             </div>
                             <button
                               type="button"
                               onClick={() => onNavigateSection('grievances')}
-                              className="inline-flex items-center gap-1 rounded-xl bg-rose-500/20 px-3 py-1.5 font-semibold text-rose-200 hover:bg-rose-500/30"
+                              className="inline-flex items-center gap-1 rounded-xl bg-[var(--color-error-bg)] px-3 py-1.5 font-semibold text-[var(--color-error)]"
                             >
                               Open Vault
                               <ArrowUpRight className="h-3.5 w-3.5" />
@@ -476,28 +600,28 @@ export default function AiChatHero({
                       </div>
                     )}
 
-                    {/* Lost & Found: Match Results Cards (preserved!) */}
+                    {/* Lost & Found: Match Results Cards */}
                     {msg.matches && msg.matches.length > 0 && (
                       <div className="grid gap-3.5 sm:grid-cols-1">
                         {msg.matches.map(({ item, confidence, matchedKeywords, isOppositeReport }) => (
                           <div
                             key={item.id}
-                            className="group relative overflow-hidden rounded-2xl border border-white/15 bg-gradient-to-br from-slate-900/90 to-[#0B1224] p-3.5 transition hover:border-cyan-400/45 sm:p-4"
+                            className="group relative overflow-hidden rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface-elevated)] p-3.5 transition hover:border-[var(--color-primary)] sm:p-4"
                           >
                             <div className="flex flex-col gap-4 sm:flex-row">
-                              <div className="relative h-36 w-full shrink-0 overflow-hidden rounded-xl border border-white/10 bg-[#070B16] sm:h-32 sm:w-44">
+                              <div className="relative h-36 w-full shrink-0 overflow-hidden rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] sm:h-32 sm:w-44">
                                 <img
                                   src={item.image}
                                   alt={item.title}
                                   className="h-full w-full object-contain p-1.5 transition duration-300 group-hover:scale-105"
                                 />
                                 <span
-                                  className={`absolute left-2 top-2 rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider shadow ${
+                                  className={`absolute left-2 top-2 rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider ${
                                     item.status === 'claimed'
-                                      ? 'bg-cyan-400/95 text-slate-950'
+                                      ? 'bg-[var(--color-primary-soft)] text-[var(--color-primary)]'
                                       : item.type === 'lost'
-                                        ? 'bg-rose-500/90 text-white'
-                                        : 'bg-emerald-500/90 text-slate-950'
+                                        ? 'bg-[var(--color-error-bg)] text-[var(--color-error)]'
+                                        : 'bg-[var(--color-success-bg)] text-[var(--color-success)]'
                                   }`}
                                 >
                                   {item.status === 'claimed'
@@ -512,39 +636,39 @@ export default function AiChatHero({
                                 <div>
                                   <div className="flex flex-wrap items-start justify-between gap-2">
                                     <div>
-                                      <span className="font-mono text-[11px] text-slate-400">
+                                      <span className="font-mono text-[11px] text-[var(--color-text-secondary)]">
                                         {item.id} · {item.category}
                                       </span>
-                                      <h3 className="font-display text-base font-bold text-white sm:text-lg">
+                                      <h3 className="font-display text-base font-bold text-[var(--color-text)] sm:text-lg">
                                         {item.title}
                                       </h3>
                                     </div>
-                                    <div className="flex items-center gap-1.5 rounded-full border border-emerald-400/35 bg-emerald-500/15 px-2.5 py-1 font-mono text-xs font-semibold text-emerald-300">
+                                    <div className="flex items-center gap-1.5 rounded-full border border-[var(--color-success)]/30 bg-[var(--color-success-bg)] px-2.5 py-1 font-mono text-xs font-semibold text-[var(--color-success)]">
                                       <SearchCheck className="h-3.5 w-3.5" />
                                       {confidence}% Match
                                     </div>
                                   </div>
 
-                                  <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-slate-300 sm:text-sm">
+                                  <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-[var(--color-text-secondary)] sm:text-sm">
                                     {item.description}
                                   </p>
                                 </div>
 
-                                <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-slate-400">
-                                  <span className="inline-flex items-center gap-1 text-cyan-200">
-                                    <MapPin className="h-3.5 w-3.5 text-cyan-400" />
+                                <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-[var(--color-text-secondary)]">
+                                  <span className="inline-flex items-center gap-1 text-[var(--color-primary)]">
+                                    <MapPin className="h-3.5 w-3.5" />
                                     {item.zone} ({item.spotDetail})
                                   </span>
                                   <span className="inline-flex items-center gap-1">
-                                    <Clock className="h-3.5 w-3.5 text-slate-400" />
+                                    <Clock className="h-3.5 w-3.5" />
                                     {item.reportedAt}
                                   </span>
                                 </div>
 
-                                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-2.5">
+                                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--color-border)] pt-2.5">
                                   <div className="flex flex-wrap items-center gap-1.5">
                                     {isOppositeReport && (
-                                      <span className="inline-flex items-center gap-1 rounded-md bg-emerald-500/15 px-2 py-0.5 text-[11px] font-medium text-emerald-300">
+                                      <span className="inline-flex items-center gap-1 rounded-md bg-[var(--color-success-bg)] px-2 py-0.5 text-[11px] font-medium text-[var(--color-success)]">
                                         <CheckCircle2 className="h-3 w-3" />
                                         Lost ↔ Found Pair
                                       </span>
@@ -552,7 +676,7 @@ export default function AiChatHero({
                                     {matchedKeywords.slice(0, 4).map((tag) => (
                                       <span
                                         key={tag}
-                                        className="rounded-md bg-white/5 px-2 py-0.5 font-mono text-[10px] text-slate-300"
+                                        className="rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] px-2 py-0.5 font-mono text-[10px] text-[var(--color-text-secondary)]"
                                       >
                                         {tag}
                                       </span>
@@ -562,7 +686,7 @@ export default function AiChatHero({
                                   <button
                                     type="button"
                                     onClick={() => onInspectItem(item)}
-                                    className="inline-flex items-center gap-1 rounded-lg bg-cyan-400/15 px-3 py-1.5 text-xs font-semibold text-cyan-200 ring-1 ring-cyan-400/35 transition hover:bg-cyan-400 hover:text-slate-950"
+                                    className="inline-flex items-center gap-1 rounded-lg bg-[var(--color-primary-soft)] px-3 py-1.5 text-xs font-semibold text-[var(--color-primary)] transition hover:bg-[var(--color-primary)] hover:text-[var(--color-on-primary)]"
                                   >
                                     <span>View Info &amp; Contact</span>
                                     <ArrowUpRight className="h-3.5 w-3.5" />
@@ -577,8 +701,8 @@ export default function AiChatHero({
 
                     {/* Lost & Found: No match fallback */}
                     {msg.domain === 'lost_found' && (!msg.matches || msg.matches.length === 0) && (
-                      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-dashed border-white/15 bg-white/[0.02] p-3.5">
-                        <span className="text-xs text-slate-300">
+                      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-dashed border-[var(--color-border)] bg-[var(--color-surface-elevated)] p-3.5">
+                        <span className="text-xs text-[var(--color-text-secondary)]">
                           Want to log this lost/found item or report a campus facility fault?
                         </span>
                         <div className="flex flex-wrap gap-2">
@@ -592,7 +716,7 @@ export default function AiChatHero({
                                 description: msg.sourcePrompt || '',
                               })
                             }
-                            className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-cyan-400 to-indigo-500 px-3.5 py-2 text-xs font-semibold text-slate-950 transition hover:brightness-110"
+                            className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--color-primary)] px-3.5 py-2 text-xs font-semibold text-[var(--color-on-primary)] transition hover:bg-[var(--color-primary-hover)]"
                           >
                             <PlusCircle className="h-3.5 w-3.5" />
                             Report Lost / Found
@@ -600,17 +724,18 @@ export default function AiChatHero({
                           <button
                             type="button"
                             onClick={() => onNavigateSection('ops')}
-                            className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3.5 py-2 text-xs font-semibold text-slate-200 hover:border-cyan-400/40"
+                            className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] px-3.5 py-2 text-xs font-semibold text-[var(--color-text)] hover:border-[var(--color-primary)]"
                           >
-                            <Wrench className="h-3.5 w-3.5 text-cyan-300" />
+                            <Wrench className="h-3.5 w-3.5 text-[var(--color-primary)]" />
                             Report Campus Fault
                           </button>
                         </div>
                       </div>
                     )}
+
                     {/* One-click App Feature Actions */}
                     {msg.suggestedActions?.length > 0 && (
-                      <div className="flex flex-wrap gap-2 border-t border-white/10 pt-3">
+                      <div className="flex flex-wrap gap-2 border-t border-[var(--color-border)] pt-3">
                         {msg.suggestedActions.map((act) => (
                           <button
                             key={`${act.label}-${act.section}`}
@@ -625,7 +750,7 @@ export default function AiChatHero({
                                   })
                                 : onNavigateSection(act.section)
                             }
-                            className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-semibold text-cyan-200 transition hover:border-cyan-400/45 hover:bg-cyan-500/10"
+                            className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-elevated)] px-3 py-1.5 text-xs font-semibold text-[var(--color-primary)] transition hover:border-[var(--color-primary)] hover:bg-[var(--color-primary-soft)]"
                           >
                             <span>{act.label}</span>
                             <ArrowUpRight className="h-3.5 w-3.5" />
@@ -638,7 +763,7 @@ export default function AiChatHero({
               </div>
 
               {msg.role === 'user' && (
-                <div className="mt-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-indigo-400/30 bg-indigo-500/20 text-indigo-200">
+                <div className="mt-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[var(--color-primary)]/30 bg-[var(--color-primary-soft)] text-[var(--color-primary)]">
                   <User className="h-5 w-5" />
                 </div>
               )}
@@ -647,12 +772,12 @@ export default function AiChatHero({
 
           {isAnalyzing && (
             <div className="animate-fade-up flex items-start gap-3">
-              <div className="mt-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-cyan-400/40 bg-cyan-500/20 text-cyan-300">
+              <div className="mt-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[var(--color-primary)]/35 bg-[var(--color-primary-soft)] text-[var(--color-primary)]">
                 <Bot className="h-5 w-5 animate-pulse" />
               </div>
-              <div className="rounded-2xl rounded-tl-sm border border-cyan-400/25 bg-white/[0.04] px-4 py-3.5 backdrop-blur-xl">
-                <div className="flex items-center gap-2.5 text-sm text-cyan-200">
-                  <span className="inline-flex h-2.5 w-2.5 animate-ping rounded-full bg-cyan-400" />
+              <div className="nv-card rounded-2xl rounded-tl-sm px-4 py-3.5">
+                <div className="flex items-center gap-2.5 text-sm text-[var(--color-primary)]">
+                  <span className="inline-flex h-2.5 w-2.5 animate-ping rounded-full bg-[var(--color-primary)]" />
                   <span className="font-medium">{pipelineStage}</span>
                 </div>
               </div>
@@ -665,18 +790,16 @@ export default function AiChatHero({
 
       {/* Primary AI Prompting Bar */}
       <div className="relative mx-auto w-full max-w-3xl">
-        <div className="animate-pulse-border pointer-events-none absolute -inset-[1px] rounded-[26px] bg-gradient-to-r from-cyan-400/40 via-indigo-500/40 to-emerald-400/40 blur-[2px]" />
-
-        <div className="relative rounded-[24px] border border-white/15 bg-[#0A1020]/95 p-3 shadow-2xl shadow-cyan-950/40 backdrop-blur-2xl sm:p-4">
+        <div className="nv-card rounded-[24px] p-3 shadow-sm sm:p-4">
           {attachedPreview && (
-            <div className="mb-3 flex items-center justify-between rounded-xl border border-white/10 bg-white/5 px-3 py-2">
+            <div className="mb-3 flex items-center justify-between rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-elevated)] px-3 py-2">
               <div className="flex items-center gap-2.5">
                 <img
                   src={attachedPreview.url}
                   alt="Preview"
                   className="h-10 w-10 rounded-lg object-cover"
                 />
-                <span className="text-xs font-medium text-slate-200">
+                <span className="text-xs font-medium text-[var(--color-text)]">
                   {attachedPreview.name}
                 </span>
               </div>
@@ -684,7 +807,7 @@ export default function AiChatHero({
                 type="button"
                 onClick={() => setAttachedPreview(null)}
                 aria-label="Remove attached image"
-                className="rounded-lg p-1 text-slate-400 hover:bg-white/10 hover:text-white"
+                className="rounded-lg p-1 text-[var(--color-text-secondary)] hover:bg-[var(--color-primary-soft)] hover:text-[var(--color-text)]"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -697,10 +820,10 @@ export default function AiChatHero({
             onChange={(e) => setPrompt(e.target.value)}
             onKeyDown={handleKeyDown}
             placeholder='Ask about anything: "Washroom toilet seat cracked in Block B", "I found a blue bottle near Main Library", or "How to file an anonymous grievance?"...'
-            className="w-full resize-none bg-transparent px-1 py-1 text-sm text-white placeholder:text-slate-400 focus:outline-none sm:text-base"
+            className="w-full resize-none bg-transparent px-1 py-1 text-sm text-[var(--color-text)] placeholder:text-[var(--color-text-secondary)] focus:outline-none sm:text-base"
           />
 
-          <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-2.5">
+          <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--color-border)] pt-2.5">
             <div className="flex items-center gap-2">
               <input
                 ref={fileInputRef}
@@ -712,13 +835,13 @@ export default function AiChatHero({
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-medium text-slate-300 transition hover:border-cyan-400/35 hover:text-cyan-200"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-elevated)] px-3 py-1.5 text-xs font-medium text-[var(--color-text)] transition hover:border-[var(--color-primary)] hover:text-[var(--color-primary)]"
               >
-                <ImagePlus className="h-4 w-4 text-cyan-300" />
+                <ImagePlus className="h-4 w-4 text-[var(--color-primary)]" />
                 <span>Attach Photo</span>
               </button>
 
-              <span className="hidden font-mono text-[11px] text-slate-500 sm:inline">
+              <span className="hidden font-mono text-[11px] text-[var(--color-text-secondary)] sm:inline">
                 Enter to route · Shift+Enter for newline
               </span>
             </div>
@@ -727,7 +850,7 @@ export default function AiChatHero({
               type="button"
               onClick={() => submitQuery()}
               disabled={!prompt.trim() || isAnalyzing}
-              className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-cyan-400 via-sky-400 to-indigo-500 px-4 py-2 text-sm font-semibold text-slate-950 shadow-lg shadow-cyan-500/20 transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-45"
+              className="inline-flex items-center gap-2 rounded-xl bg-[var(--color-primary)] px-4 py-2 text-sm font-semibold text-[var(--color-on-primary)] transition hover:bg-[var(--color-primary-hover)] disabled:cursor-not-allowed disabled:opacity-45"
             >
               <span>{isAnalyzing ? 'Routing...' : 'Ask Nivarna AI'}</span>
               <Send className="h-4 w-4" />
@@ -743,7 +866,7 @@ export default function AiChatHero({
               type="button"
               onClick={() => submitQuery(chip)}
               disabled={isAnalyzing}
-              className="rounded-full border border-white/10 bg-white/[0.04] px-3.5 py-1.5 text-xs text-slate-300 transition hover:border-cyan-400/40 hover:bg-cyan-500/10 hover:text-cyan-200 disabled:opacity-50"
+              className="rounded-full border border-[var(--color-border)] bg-[var(--color-surface)] px-3.5 py-1.5 text-xs font-medium text-[var(--color-text-secondary)] transition hover:border-[var(--color-primary)] hover:bg-[var(--color-primary-soft)] hover:text-[var(--color-primary)] disabled:opacity-50"
             >
               {chip}
             </button>
@@ -757,16 +880,18 @@ export default function AiChatHero({
           <button
             type="button"
             onClick={() => onNavigateSection('ops')}
-            className="rounded-2xl border border-cyan-400/25 bg-cyan-500/[0.06] p-4 text-left backdrop-blur-lg transition hover:-translate-y-0.5 hover:border-cyan-400/50"
+            className="nv-card rounded-2xl p-4 text-left transition hover:-translate-y-0.5 hover:border-[var(--color-primary)]"
           >
             <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-cyan-300">Repairs &amp; Fixes</span>
-              <Wrench className="h-4 w-4 text-cyan-300" />
+              <span className="text-xs font-semibold text-[var(--color-primary)]">
+                Repairs &amp; Fixes
+              </span>
+              <Wrench className="h-4 w-4 text-[var(--color-primary)]" />
             </div>
-            <p className="mt-1.5 font-display text-sm font-bold text-white">
+            <p className="mt-1.5 font-display text-sm font-bold text-[var(--color-text)]">
               Report Campus Problems
             </p>
-            <p className="mt-1 text-xs text-slate-300">
+            <p className="mt-1 text-xs text-[var(--color-text-secondary)]">
               Broken fans, leaks, approvals &amp; repair tracking.
             </p>
           </button>
@@ -774,16 +899,18 @@ export default function AiChatHero({
           <button
             type="button"
             onClick={() => onNavigateSection('grievances')}
-            className="rounded-2xl border border-rose-400/25 bg-rose-500/[0.06] p-4 text-left backdrop-blur-lg transition hover:-translate-y-0.5 hover:border-rose-400/50"
+            className="nv-card rounded-2xl p-4 text-left transition hover:-translate-y-0.5 hover:border-[var(--color-error)]"
           >
             <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-rose-300">Private Complaints</span>
-              <Lock className="h-4 w-4 text-rose-300" />
+              <span className="text-xs font-semibold text-[var(--color-error)]">
+                Private Complaints
+              </span>
+              <Lock className="h-4 w-4 text-[var(--color-error)]" />
             </div>
-            <p className="mt-1.5 font-display text-sm font-bold text-white">
+            <p className="mt-1.5 font-display text-sm font-bold text-[var(--color-text)]">
               Safe &amp; Anonymous Help
             </p>
-            <p className="mt-1 text-xs text-slate-300">
+            <p className="mt-1 text-xs text-[var(--color-text-secondary)]">
               Confidential reporting hidden from maintenance staff.
             </p>
           </button>
@@ -791,16 +918,18 @@ export default function AiChatHero({
           <button
             type="button"
             onClick={() => onNavigateSection('matches')}
-            className="rounded-2xl border border-emerald-400/25 bg-emerald-500/[0.06] p-4 text-left backdrop-blur-lg transition hover:-translate-y-0.5 hover:border-emerald-400/50"
+            className="nv-card rounded-2xl p-4 text-left transition hover:-translate-y-0.5 hover:border-[var(--color-success)]"
           >
             <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-emerald-300">Lost &amp; Found</span>
-              <Search className="h-4 w-4 text-emerald-300" />
+              <span className="text-xs font-semibold text-[var(--color-success)]">
+                Lost &amp; Found
+              </span>
+              <Search className="h-4 w-4 text-[var(--color-success)]" />
             </div>
-            <p className="mt-1.5 font-display text-sm font-bold text-white">
+            <p className="mt-1.5 font-display text-sm font-bold text-[var(--color-text)]">
               Find Missing Items
             </p>
-            <p className="mt-1 text-xs text-slate-300">
+            <p className="mt-1 text-xs text-[var(--color-text-secondary)]">
               Search {items.length} lost &amp; found items across campus.
             </p>
           </button>

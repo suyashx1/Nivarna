@@ -1,12 +1,42 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="none">
   <defs>
-    <linearGradient id="g" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#22D3EE"/>
-      <stop offset="50%" stop-color="#6366F1"/>
-      <stop offset="100%" stop-color="#10B981"/>
-    </linearGradient>
+    <filter id="weaveShadow" x="-15%" y="-15%" width="130%" height="130%">
+      <feDropShadow dx="0" dy="1.2" stdDeviation="1.4" flood-color="#000000" flood-opacity="0.28"/>
+    </filter>
   </defs>
-  <rect width="64" height="64" rx="16" fill="#060913"/>
-  <rect x="4" y="4" width="56" height="56" rx="14" stroke="url(#g)" stroke-width="3"/>
-  <path d="M32 14L36.5 27.5L50 32L36.5 36.5L32 50L27.5 36.5L14 32L27.5 27.5L32 14Z" fill="url(#g)"/>
+
+  <!-- Base outer bends (underneath crossing bars) -->
+  <!-- Top-left Blue upper loop passing behind Coral bar -->
+  <path d="M51 30 L47 26 C40 19 29 19 23 26 C18 32 18 41 24 47" stroke="#2E70DA" stroke-width="11.5" stroke-linecap="round"/>
+  <!-- Top-right Coral right curve passing behind Green bar -->
+  <path d="M53 26 C60 19 71 19 77 26 C83 33 83 43 76 50 L70 56" stroke="#F86450" stroke-width="11.5" stroke-linecap="round"/>
+  <!-- Bottom-left Coral outer shoulder -->
+  <path d="M35 50 L25 60 C19 66 20 75 26 80" stroke="#F86450" stroke-width="11.5" stroke-linecap="round"/>
+  <!-- Bottom-right Green lower loop passing behind Orange bar -->
+  <path d="M76 55 C82 61 82 71 76 77 C69 84 58 84 51 77 L46 72" stroke="#13AB6A" stroke-width="11.5" stroke-linecap="round"/>
+
+  <!-- Fold crease shading for ribbon depth -->
+  <path d="M23 29 C21 35 22 41 26 45" stroke="#1B52B0" stroke-width="11.5" stroke-linecap="butt" opacity="0.35"/>
+  <path d="M75 29 C79 34 79 41 75 46" stroke="#D04332" stroke-width="11.5" stroke-linecap="butt" opacity="0.28"/>
+  <path d="M74 75 C69 80 61 80 56 76" stroke="#0C824F" stroke-width="11.5" stroke-linecap="butt" opacity="0.32"/>
+
+  <!-- Layer 2: Coral main diagonal bar (/) OVER Green, UNDER Blue -->
+  <path d="M37 46 L59 24" stroke="#F86450" stroke-width="11.5" stroke-linecap="round" filter="url(#weaveShadow)"/>
+
+  <!-- Layer 3: Green main diagonal bar (\) OVER Coral loop & Orange bar -->
+  <path d="M53 38 L76 61" stroke="#13AB6A" stroke-width="11.5" stroke-linecap="round" filter="url(#weaveShadow)"/>
+
+  <!-- Layer 4: Blue main diagonal bar (\) OVER Coral bar -->
+  <path d="M24 41 L47 64" stroke="#2E70DA" stroke-width="11.5" stroke-linecap="round" filter="url(#weaveShadow)"/>
+
+  <!-- Layer 5: Orange bottom loop & diagonal bar (/) OVER Blue bar, tucking cleanly under Green -->
+  <path d="M27 77 C33 83 42 83 49 76 L62 63" stroke="#F29D28" stroke-width="11.5" stroke-linecap="round" filter="url(#weaveShadow)"/>
+  <path d="M29 78 C34 80 39 79 43 76" stroke="#CF7E10" stroke-width="11.5" stroke-linecap="butt" opacity="0.28"/>
+
+  <!-- Re-seal Green upper edge over Orange right tail so 4-way weave stays closed -->
+  <path d="M56 41 L74 59" stroke="#13AB6A" stroke-width="11.5" stroke-linecap="round"/>
+  <!-- Re-seal Coral top vertex over Green start -->
+  <path d="M44 39 L58 25" stroke="#F86450" stroke-width="11.5" stroke-linecap="round"/>
+  <!-- Re-seal Blue left vertex over Coral start -->
+  <path d="M26 43 L44 61" stroke="#2E70DA" stroke-width="11.5" stroke-linecap="round"/>
 </svg>

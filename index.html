@@ -1,10 +1,25 @@
 <!doctype html>
-<html lang="en" class="dark">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <title>Nivarna — AI College Helpdesk, Campus Ops &amp; Lost &amp; Found</title>
+    <title>Nivarna — Smart Campus Maintenance, Lost &amp; Found &amp; Resolution</title>
+    <script>
+      (function () {
+        try {
+          var pref = localStorage.getItem('nivarna_theme_v1') || 'system';
+          var isDark =
+            pref === 'dark' ||
+            (pref !== 'light' &&
+              window.matchMedia &&
+              window.matchMedia('(prefers-color-scheme: dark)').matches);
+          document.documentElement.classList.toggle('dark', isDark);
+          document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
+          document.documentElement.style.colorScheme = isDark ? 'dark' : 'light';
+        } catch (e) {}
+      })();
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -12,7 +27,7 @@
       rel="stylesheet"
     />
   </head>
-  <body class="bg-[#060913] text-slate-100 antialiased selection:bg-cyan-400/30 selection:text-cyan-100">
+  <body class="antialiased">
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>

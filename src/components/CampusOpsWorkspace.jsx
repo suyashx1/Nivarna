@@ -350,21 +350,21 @@ export default function CampusOpsWorkspace({
       <div className="mb-6 flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
         <div>
           <div className="mb-2 flex flex-wrap items-center gap-2">
-            <Badge tone="cyan">Campus Repairs</Badge>
-            <Badge tone="indigo">Viewing as: {currentRole.shortLabel}</Badge>
+            <Badge tone="primary">Campus Repairs</Badge>
+            <Badge tone="neutral">Viewing as: {currentRole.shortLabel}</Badge>
           </div>
-          <h2 className="font-display text-2xl font-extrabold text-white sm:text-3xl">
+          <h2 className="font-display text-2xl font-extrabold text-[var(--color-text)] sm:text-3xl">
             Campus Fixes &amp; Repairs
           </h2>
-          <p className="mt-1 text-sm text-slate-400">
+          <p className="mt-1 text-sm text-[var(--color-text-secondary)]">
             {currentRole.summary}
           </p>
         </div>
 
         {/* Bottleneck summary pill */}
         {bottlenecks.length > 0 && (
-          <div className="inline-flex items-center gap-2 rounded-xl border border-amber-400/35 bg-amber-500/10 px-3.5 py-2 text-xs text-amber-200">
-            <AlertTriangle className="h-4 w-4 shrink-0 text-amber-300" />
+          <div className="inline-flex items-center gap-2 rounded-xl border border-[var(--color-warning)]/35 bg-[var(--color-warning-bg)] px-3.5 py-2 text-xs text-[var(--color-warning)]">
+            <AlertTriangle className="h-4 w-4 shrink-0" />
             <span>
               <strong>Waiting:</strong> {bottlenecks[0].ticketId} at {bottlenecks[0].stage}
             </span>
@@ -373,7 +373,7 @@ export default function CampusOpsWorkspace({
       </div>
 
       {/* Role-Tailored Sub-Navigation Tabs */}
-      <div className="mb-6 flex gap-1.5 overflow-x-auto rounded-2xl border border-white/10 bg-white/[0.03] p-1.5">
+      <div className="nv-card mb-6 flex gap-1.5 overflow-x-auto rounded-2xl p-1.5">
         {visibleOpsTabs.map(({ id, label, icon: Icon }) => {
           const active = subTab === id;
           return (
@@ -383,11 +383,11 @@ export default function CampusOpsWorkspace({
               onClick={() => setSubTab(id)}
               className={`inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-xl px-3.5 py-2 text-xs font-semibold transition ${
                 active
-                  ? 'bg-cyan-400/20 text-cyan-100 ring-1 ring-cyan-400/45'
-                  : 'text-slate-400 hover:bg-white/5 hover:text-slate-200'
+                  ? 'bg-[var(--color-primary-soft)] text-[var(--color-primary)] ring-1 ring-[var(--color-primary)]/40'
+                  : 'text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-elevated)] hover:text-[var(--color-text)]'
               }`}
             >
-              <Icon className={`h-3.5 w-3.5 ${active ? 'text-cyan-300' : 'text-slate-400'}`} />
+              <Icon className="h-3.5 w-3.5" />
               {label}
             </button>
           );
@@ -397,13 +397,13 @@ export default function CampusOpsWorkspace({
       {/* TAB 1B: Reactive Fault Reporting (Zero QR Codes) */}
       {subTab === 'reactive' && (
         <div className="grid gap-6 lg:grid-cols-[1.25fr_0.95fr]">
-          <Card tone="cyan" className="p-5 sm:p-6">
+          <Card tone="primary" className="p-5 sm:p-6">
             <div className="mb-4 flex items-center justify-between gap-2">
               <div>
-                <h3 className="font-display text-lg font-bold text-white">
+                <h3 className="font-display text-lg font-bold text-[var(--color-text)]">
                   Report a Problem
                 </h3>
-                <p className="text-xs text-slate-400">
+                <p className="text-xs text-[var(--color-text-secondary)]">
                   Pick the building, floor, and room below.
                 </p>
               </div>
@@ -413,11 +413,13 @@ export default function CampusOpsWorkspace({
             <form onSubmit={handleSubmitReactiveFault} className="space-y-4">
               <div className="grid gap-3 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1 block text-xs font-medium text-slate-300">Building / Block</label>
+                  <label className="mb-1 block text-xs font-medium text-[var(--color-text)]">
+                    Building / Block
+                  </label>
                   <select
                     value={block}
                     onChange={(e) => handleBlockChange(e.target.value)}
-                    className="w-full rounded-xl border border-white/10 bg-[#060913] px-3 py-2.5 text-sm text-white focus:border-cyan-400/50 focus:outline-none"
+                    className="nv-input w-full rounded-xl px-3 py-2.5 text-sm"
                   >
                     {CAMPUS_DIRECTORY.map((b) => (
                       <option key={b.block} value={b.block}>
@@ -428,11 +430,13 @@ export default function CampusOpsWorkspace({
                 </div>
 
                 <div>
-                  <label className="mb-1 block text-xs font-medium text-slate-300">Floor</label>
+                  <label className="mb-1 block text-xs font-medium text-[var(--color-text)]">
+                    Floor
+                  </label>
                   <select
                     value={floor}
                     onChange={(e) => handleFloorChange(e.target.value)}
-                    className="w-full rounded-xl border border-white/10 bg-[#060913] px-3 py-2.5 text-sm text-white focus:border-cyan-400/50 focus:outline-none"
+                    className="nv-input w-full rounded-xl px-3 py-2.5 text-sm"
                   >
                     {selectedBlockObj.floors.map((f) => (
                       <option key={f.floor} value={f.floor}>
@@ -443,11 +447,13 @@ export default function CampusOpsWorkspace({
                 </div>
 
                 <div>
-                  <label className="mb-1 block text-xs font-medium text-slate-300">Room / Washroom / Lab</label>
+                  <label className="mb-1 block text-xs font-medium text-[var(--color-text)]">
+                    Room / Washroom / Lab
+                  </label>
                   <select
                     value={room}
                     onChange={(e) => handleRoomChange(e.target.value)}
-                    className="w-full rounded-xl border border-white/10 bg-[#060913] px-3 py-2.5 text-sm text-white focus:border-cyan-400/50 focus:outline-none"
+                    className="nv-input w-full rounded-xl px-3 py-2.5 text-sm"
                   >
                     {selectedFloorObj.rooms.map((r) => (
                       <option key={r.room} value={r.room}>
@@ -458,11 +464,13 @@ export default function CampusOpsWorkspace({
                 </div>
 
                 <div>
-                  <label className="mb-1 block text-xs font-medium text-slate-300">Asset Type</label>
+                  <label className="mb-1 block text-xs font-medium text-[var(--color-text)]">
+                    Asset Type
+                  </label>
                   <select
                     value={assetId}
                     onChange={(e) => setAssetId(e.target.value)}
-                    className="w-full rounded-xl border border-white/10 bg-[#060913] px-3 py-2.5 text-sm text-white focus:border-cyan-400/50 focus:outline-none"
+                    className="nv-input w-full rounded-xl px-3 py-2.5 text-sm"
                   >
                     {selectedRoomObj.assets.map((a) => (
                       <option key={a.id} value={a.id}>
@@ -475,17 +483,17 @@ export default function CampusOpsWorkspace({
 
               {/* Pre-Submission Duplicate Prevention Banner */}
               {duplicateTicket && (
-                <div className="rounded-2xl border border-amber-400/40 bg-amber-500/10 p-4">
+                <div className="rounded-2xl border border-[var(--color-warning)]/40 bg-[var(--color-warning-bg)] p-4">
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
-                      <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-amber-300">
+                      <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[var(--color-warning)]">
                         <AlertTriangle className="h-4 w-4" />
                         Duplicate Prevention · Active Ticket Found Here
                       </p>
-                      <p className="mt-1 text-sm font-semibold text-white">
+                      <p className="mt-1 text-sm font-semibold text-[var(--color-text)]">
                         {duplicateTicket.id}: {duplicateTicket.title}
                       </p>
-                      <p className="mt-0.5 text-xs text-slate-300">
+                      <p className="mt-0.5 text-xs text-[var(--color-text-secondary)]">
                         Stage: {duplicateTicket.stage} · {duplicateTicket.affectedCount} students affected
                       </p>
                     </div>
@@ -506,14 +514,19 @@ export default function CampusOpsWorkspace({
                 <div
                   className={`flex flex-wrap items-center justify-between gap-2 rounded-xl border px-3.5 py-2.5 text-xs ${
                     needsReplacement
-                      ? 'border-rose-400/35 bg-rose-500/10 text-rose-200'
-                      : 'border-white/10 bg-white/[0.02] text-slate-300'
+                      ? 'border-[var(--color-error)]/35 bg-[var(--color-error-bg)] text-[var(--color-error)]'
+                      : 'border-[var(--color-border)] bg-[var(--color-surface-elevated)] text-[var(--color-text-secondary)]'
                   }`}
                 >
                   <span>
                     Asset History ({activeAssetLive.id}):{' '}
-                    <strong>{activeAssetLive.repairCount} past repairs</strong> · Cumulative spend{' '}
-                    <strong>₹{activeAssetLive.totalSpendINR.toLocaleString('en-IN')}</strong>
+                    <strong className="text-[var(--color-text)]">
+                      {activeAssetLive.repairCount} past repairs
+                    </strong>{' '}
+                    · Cumulative spend{' '}
+                    <strong className="text-[var(--color-text)]">
+                      ₹{activeAssetLive.totalSpendINR.toLocaleString('en-IN')}
+                    </strong>
                   </span>
                   {needsReplacement && (
                     <Badge tone="danger">4+ Repairs — Evaluate Replacement</Badge>
@@ -522,7 +535,7 @@ export default function CampusOpsWorkspace({
               )}
 
               <div>
-                <label className="mb-1 block text-xs font-medium text-slate-300">
+                <label className="mb-1 block text-xs font-medium text-[var(--color-text)]">
                   Issue Description (English or Hinglish) *
                 </label>
                 <textarea
@@ -531,13 +544,13 @@ export default function CampusOpsWorkspace({
                   value={faultDesc}
                   onChange={(e) => setFaultDesc(e.target.value)}
                   placeholder='e.g., "Ceiling fan inside false ceiling is sparking" or "Washroom pipe leak wall todna padega"...'
-                  className="w-full rounded-xl border border-white/10 bg-[#060913] px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 focus:border-cyan-400/50 focus:outline-none"
+                  className="nv-input w-full rounded-xl px-3.5 py-2.5 text-sm"
                 />
               </div>
 
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3.5 py-2 text-xs text-slate-300 hover:border-cyan-400/40">
-                  <Camera className="h-4 w-4 text-cyan-300" />
+                <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-elevated)] px-3.5 py-2 text-xs font-medium text-[var(--color-text)] hover:border-[var(--color-primary)]">
+                  <Camera className="h-4 w-4 text-[var(--color-primary)]" />
                   <span>{faultPhotoName || 'Attach Fault Photo'}</span>
                   <input
                     type="file"
@@ -557,38 +570,38 @@ export default function CampusOpsWorkspace({
 
           {/* Assistive AI Triage Card */}
           <div className="space-y-4">
-            <Card tone="emerald" className="p-5">
+            <Card tone="success" className="p-5">
               <div className="mb-3 flex items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-emerald-300">
+                <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[var(--color-success)]">
                   <Sparkles className="h-4 w-4" />
                   Suggested Routing
                 </span>
                 <Badge tone="neutral">Staff Reviews</Badge>
               </div>
-              <p className="mb-3 text-xs text-slate-400">
+              <p className="mb-3 text-xs text-[var(--color-text-secondary)]">
                 Automatic suggestion based on your description:
               </p>
 
-              <div className="space-y-2.5 rounded-xl border border-white/10 bg-[#060913]/80 p-3.5 text-xs">
+              <div className="space-y-2.5 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-elevated)] p-3.5 text-xs">
                 <div className="flex items-center justify-between">
-                  <span className="text-slate-400">Department:</span>
-                  <Badge tone="cyan">{aiProposal.primaryDept}</Badge>
+                  <span className="text-[var(--color-text-secondary)]">Department:</span>
+                  <Badge tone="primary">{aiProposal.primaryDept}</Badge>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="text-slate-400">Priority:</span>
+                  <span className="text-[var(--color-text-secondary)]">Priority:</span>
                   <Badge tone={aiProposal.urgency === 'Immediate' ? 'danger' : 'warning'}>
                     {aiProposal.urgency}
                   </Badge>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="text-slate-400">Extra Team:</span>
-                  <span className="font-mono text-slate-200">
+                  <span className="text-[var(--color-text-secondary)]">Extra Team:</span>
+                  <span className="font-mono text-[var(--color-text)]">
                     {aiProposal.supportingDepts.length ? aiProposal.supportingDepts.join(' + ') : 'None'}
                   </span>
                 </div>
-                <div className="flex items-center justify-between border-t border-white/10 pt-2">
-                  <span className="text-slate-400">Process:</span>
-                  <Badge tone={aiProposal.requiresTwoRegisterPathB ? 'indigo' : 'success'}>
+                <div className="flex items-center justify-between border-t border-[var(--color-border)] pt-2">
+                  <span className="text-[var(--color-text-secondary)]">Process:</span>
+                  <Badge tone={aiProposal.requiresTwoRegisterPathB ? 'primary' : 'success'}>
                     {aiProposal.requiresTwoRegisterPathB ? 'Project Approval' : 'Quick Fix'}
                   </Badge>
                 </div>
@@ -596,22 +609,31 @@ export default function CampusOpsWorkspace({
             </Card>
 
             <Card className="p-5">
-              <h4 className="font-display text-sm font-bold text-white">Recent Open Campus Tickets</h4>
+              <h4 className="font-display text-sm font-bold text-[var(--color-text)]">
+                Recent Repair Tickets
+              </h4>
               <div className="mt-3 space-y-2.5">
+                {tickets.length === 0 && (
+                  <p className="text-xs text-[var(--color-text-secondary)]">
+                    No repair tickets submitted yet.
+                  </p>
+                )}
                 {tickets.slice(0, 3).map((t) => (
                   <div
                     key={t.id}
-                    className="flex items-center justify-between gap-2 rounded-xl border border-white/10 bg-white/[0.02] px-3 py-2.5 text-xs"
+                    className="flex items-center justify-between gap-2 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-elevated)] px-3 py-2.5 text-xs"
                   >
                     <div className="min-w-0">
-                      <p className="truncate font-semibold text-white">
+                      <p className="truncate font-semibold text-[var(--color-text)]">
                         {t.id} · {t.title}
                       </p>
-                      <p className="text-[11px] text-slate-400">
+                      <p className="text-[11px] text-[var(--color-text-secondary)]">
                         {t.block} · {t.floor} · {t.path}
                       </p>
                     </div>
-                    <Badge tone={t.stage === 'Closed' ? 'success' : 'warning'}>{t.affectedCount} +1</Badge>
+                    <Badge tone={t.stage === 'Closed' ? 'success' : 'warning'}>
+                      {t.affectedCount} +1
+                    </Badge>
                   </div>
                 ))}
               </div>
@@ -624,8 +646,8 @@ export default function CampusOpsWorkspace({
       {subTab === 'preventive' && (
         <div className="grid gap-6 lg:grid-cols-[1.15fr_0.85fr]">
           <div className="space-y-4">
-            <Card tone="cyan" className="p-5">
-              <h3 className="font-display text-lg font-bold text-white">
+            <Card tone="primary" className="p-5">
+              <h3 className="font-display text-lg font-bold text-[var(--color-text)]">
                 Log Scheduled Inspection Finding (15-Day / Monthly)
               </h3>
               <form onSubmit={handleAddPreventiveFinding} className="mt-4 space-y-3">
@@ -633,7 +655,7 @@ export default function CampusOpsWorkspace({
                   <select
                     value={prvDept}
                     onChange={(e) => setPrvDept(e.target.value)}
-                    className="rounded-xl border border-white/10 bg-[#060913] px-3 py-2 text-xs text-white"
+                    className="nv-input rounded-xl px-3 py-2 text-xs"
                   >
                     {DEPARTMENTS.map((d) => (
                       <option key={d} value={d}>{d}</option>
@@ -644,12 +666,12 @@ export default function CampusOpsWorkspace({
                     value={prvArea}
                     onChange={(e) => setPrvArea(e.target.value)}
                     placeholder="Block · Floor · Room"
-                    className="rounded-xl border border-white/10 bg-[#060913] px-3 py-2 text-xs text-white"
+                    className="nv-input rounded-xl px-3 py-2 text-xs"
                   />
                   <select
                     value={prvUrgency}
                     onChange={(e) => setPrvUrgency(e.target.value)}
-                    className="rounded-xl border border-white/10 bg-[#060913] px-3 py-2 text-xs text-white"
+                    className="nv-input rounded-xl px-3 py-2 text-xs"
                   >
                     <option value="Scheduled">Scheduled (2–3 Days / Weekend)</option>
                     <option value="Immediate">Immediate (Abhi ke Abhi)</option>
@@ -662,7 +684,7 @@ export default function CampusOpsWorkspace({
                   value={prvFinding}
                   onChange={(e) => setPrvFinding(e.target.value)}
                   placeholder='e.g., "Room 38: 2 benches missing nut-bolts, 1 plywood loose"'
-                  className="w-full rounded-xl border border-white/10 bg-[#060913] px-3.5 py-2.5 text-xs text-white"
+                  className="nv-input w-full rounded-xl px-3.5 py-2.5 text-xs"
                 />
 
                 <div className="grid gap-3 sm:grid-cols-[1fr_110px_auto]">
@@ -671,14 +693,14 @@ export default function CampusOpsWorkspace({
                     value={prvBulkItem}
                     onChange={(e) => setPrvBulkItem(e.target.value)}
                     placeholder="Bulk part needed (e.g., M8 Nut-Bolt & Washer Sets)"
-                    className="rounded-xl border border-white/10 bg-[#060913] px-3 py-2 text-xs text-white"
+                    className="nv-input rounded-xl px-3 py-2 text-xs"
                   />
                   <input
                     type="number"
                     min="1"
                     value={prvBulkQty}
                     onChange={(e) => setPrvBulkQty(e.target.value)}
-                    className="rounded-xl border border-white/10 bg-[#060913] px-3 py-2 text-xs text-white"
+                    className="nv-input rounded-xl px-3 py-2 text-xs"
                   />
                   <Button size="sm" type="submit">Log Finding</Button>
                 </div>
@@ -690,15 +712,15 @@ export default function CampusOpsWorkspace({
                 <Card key={s.id} className="p-4">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
-                      <Badge tone="indigo">{s.department}</Badge>
-                      <span className="font-mono text-xs text-slate-400">{s.cadence}</span>
+                      <Badge tone="primary">{s.department}</Badge>
+                      <span className="font-mono text-xs text-[var(--color-text-secondary)]">{s.cadence}</span>
                     </div>
                     <Badge tone={s.urgency === 'Immediate' ? 'danger' : 'warning'}>
                       {s.urgency === 'Immediate' ? 'Immediate (Abhi ke Abhi)' : 'Scheduled Routine'}
                     </Badge>
                   </div>
-                  <p className="mt-2 text-sm font-semibold text-white">{s.finding}</p>
-                  <p className="mt-1 text-xs text-slate-400">
+                  <p className="mt-2 text-sm font-semibold text-[var(--color-text)]">{s.finding}</p>
+                  <p className="mt-1 text-xs text-[var(--color-text-secondary)]">
                     {s.targetArea} · {s.nextDue} · {s.marketNote}
                   </p>
                 </Card>
@@ -706,24 +728,29 @@ export default function CampusOpsWorkspace({
             </div>
           </div>
 
-          <Card tone="emerald" className="h-fit p-5">
-            <h3 className="font-display text-lg font-bold text-white">
+          <Card tone="success" className="h-fit p-5">
+            <h3 className="font-display text-lg font-bold text-[var(--color-text)]">
               College-Wide Bulk Requirement List
             </h3>
-            <p className="mt-1 text-xs text-slate-400">
+            <p className="mt-1 text-xs text-[var(--color-text-secondary)]">
               Aggregates preventive findings across campus so Stores purchases whole boxes at bulk rates.
             </p>
             <div className="mt-4 space-y-2.5">
+              {bulkList.length === 0 && (
+                <p className="text-xs text-[var(--color-text-secondary)]">
+                  No bulk parts queued yet.
+                </p>
+              )}
               {bulkList.map((b) => (
                 <div
                   key={b.itemName}
-                  className="rounded-xl border border-white/10 bg-[#060913]/80 p-3 text-xs"
+                  className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-elevated)] p-3 text-xs"
                 >
                   <div className="flex items-center justify-between">
-                    <span className="font-semibold text-white">{b.itemName}</span>
+                    <span className="font-semibold text-[var(--color-text)]">{b.itemName}</span>
                     <Badge tone="success">{b.totalQty} units</Badge>
                   </div>
-                  <p className="mt-1 text-[11px] text-slate-400">
+                  <p className="mt-1 text-[11px] text-[var(--color-text-secondary)]">
                     {b.department} · Across {b.locations.length} inspection zone(s)
                   </p>
                 </div>
@@ -736,11 +763,11 @@ export default function CampusOpsWorkspace({
       {/* TAB 2: Department Triage & Execution Fork */}
       {subTab === 'triage' && (
         <div className="grid gap-6 lg:grid-cols-2">
-          <Card tone="cyan" className="p-5">
-            <h3 className="font-display text-lg font-bold text-white">
+          <Card tone="primary" className="p-5">
+            <h3 className="font-display text-lg font-bold text-[var(--color-text)]">
               Step 2 Execution Fork Rule Simulator
             </h3>
-            <p className="mt-1 text-xs text-slate-400">
+            <p className="mt-1 text-xs text-[var(--color-text-secondary)]">
               Rules control routing: Path A (Routine In-House) vs Path B (Two-Register Multi-Dept / Procurement Project).
             </p>
 
@@ -753,23 +780,25 @@ export default function CampusOpsWorkspace({
               ].map(([key, label]) => (
                 <label
                   key={key}
-                  className="flex cursor-pointer items-center justify-between rounded-xl border border-white/10 bg-white/[0.02] px-3.5 py-2.5"
+                  className="flex cursor-pointer items-center justify-between rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-elevated)] px-3.5 py-2.5"
                 >
-                  <span className="text-slate-200">{label}</span>
+                  <span className="text-[var(--color-text)]">{label}</span>
                   <input
                     type="checkbox"
                     checked={forkFlags[key]}
                     onChange={(e) => setForkFlags((p) => ({ ...p, [key]: e.target.checked }))}
-                    className="h-4 w-4 accent-cyan-400"
+                    className="h-4 w-4 accent-[var(--color-primary)]"
                   />
                 </label>
               ))}
             </div>
 
-            <div className="mt-4 flex items-center justify-between rounded-xl border border-cyan-400/30 bg-cyan-500/10 p-3.5">
+            <div className="mt-4 flex items-center justify-between rounded-xl border border-[var(--color-primary)]/35 bg-[var(--color-primary-soft)] p-3.5">
               <div>
-                <p className="text-[11px] uppercase tracking-wider text-cyan-300">Computed Fork Outcome</p>
-                <p className="font-display text-base font-bold text-white">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--color-primary)]">
+                  Computed Fork Outcome
+                </p>
+                <p className="font-display text-base font-bold text-[var(--color-text)]">
                   {determineExecutionFork(forkFlags) === 'Path B'
                     ? 'Path B — Two-Register Project (Steps 3–4 Required)'
                     : 'Path A — Routine In-House Fix (₹0 Spend → Step 5)'}
@@ -780,7 +809,7 @@ export default function CampusOpsWorkspace({
           </Card>
 
           <Card className="p-5">
-            <h3 className="font-display text-lg font-bold text-white">
+            <h3 className="font-display text-lg font-bold text-[var(--color-text)]">
               Asset Repair History &amp; Replacement Intelligence
             </h3>
             <div className="mt-4 space-y-2.5">
@@ -791,13 +820,13 @@ export default function CampusOpsWorkspace({
                     key={asset.id}
                     className={`flex items-center justify-between rounded-xl border p-3 text-xs ${
                       flagged
-                        ? 'border-rose-400/35 bg-rose-500/10'
-                        : 'border-white/10 bg-white/[0.02]'
+                        ? 'border-[var(--color-error)]/35 bg-[var(--color-error-bg)]'
+                        : 'border-[var(--color-border)] bg-[var(--color-surface-elevated)]'
                     }`}
                   >
                     <div>
-                      <p className="font-semibold text-white">{asset.type}</p>
-                      <p className="font-mono text-[11px] text-slate-400">
+                      <p className="font-semibold text-[var(--color-text)]">{asset.type}</p>
+                      <p className="font-mono text-[11px] text-[var(--color-text-secondary)]">
                         {asset.id} · Spend: ₹{asset.totalSpendINR.toLocaleString('en-IN')}
                       </p>
                     </div>
@@ -817,8 +846,10 @@ export default function CampusOpsWorkspace({
         <div className="space-y-6">
           {tickets.filter((t) => t.path === 'Path B').length === 0 && (
             <Card className="p-8 text-center">
-              <p className="text-sm text-slate-300">No project approvals waiting right now.</p>
-              <p className="mt-1 text-xs text-slate-500">
+              <p className="text-sm font-medium text-[var(--color-text)]">
+                No project approvals waiting right now.
+              </p>
+              <p className="mt-1 text-xs text-[var(--color-text-secondary)]">
                 Multi-department or purchase-required faults will appear here.
               </p>
             </Card>
@@ -828,30 +859,30 @@ export default function CampusOpsWorkspace({
             .map((project) => {
               const currentPending = project.approvals.find((a) => a.status === 'Pending');
               return (
-                <Card key={project.id} tone="cyan" className="p-5 sm:p-6">
-                  <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-4">
+                <Card key={project.id} tone="primary" className="p-5 sm:p-6">
+                  <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-[var(--color-border)] pb-4">
                     <div>
                       <div className="flex flex-wrap items-center gap-2">
-                        <Badge tone="indigo">{project.id}</Badge>
+                        <Badge tone="primary">{project.id}</Badge>
                         {project.approvalId && (
                           <Badge tone="success">Official Approval ID {project.approvalId}</Badge>
                         )}
                         <Badge tone="warning">{project.stage}</Badge>
                       </div>
-                      <h3 className="mt-2 font-display text-xl font-bold text-white">
+                      <h3 className="mt-2 font-display text-xl font-bold text-[var(--color-text)]">
                         {project.title}
                       </h3>
-                      <p className="text-xs text-slate-400">
+                      <p className="text-xs text-[var(--color-text-secondary)]">
                         {project.block} · {project.floor} · {project.room} · Primary: {project.primaryDept}{' '}
                         {project.supportingDepts.length ? `+ ${project.supportingDepts.join(' + ')}` : ''}
                       </p>
                     </div>
 
                     <div className="text-right">
-                      <span className="text-[11px] uppercase tracking-wider text-slate-400">
+                      <span className="text-[11px] uppercase tracking-wider text-[var(--color-text-secondary)]">
                         Register 2 Total Estimate
                       </span>
-                      <p className="flex items-center justify-end font-display text-2xl font-extrabold text-emerald-300">
+                      <p className="flex items-center justify-end font-display text-2xl font-extrabold text-[var(--color-success)]">
                         <IndianRupee className="h-5 w-5" />
                         {(project.register2?.totalCostINR || 0).toLocaleString('en-IN')}
                       </p>
@@ -860,15 +891,15 @@ export default function CampusOpsWorkspace({
 
                   {/* Digital Register 1 + Digital Register 2 Side-by-Side */}
                   <div className="grid gap-4 lg:grid-cols-2">
-                    <div className="rounded-xl border border-white/10 bg-[#060913]/80 p-4">
-                      <p className="font-mono text-[11px] font-bold uppercase tracking-wider text-cyan-300">
+                    <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-elevated)] p-4">
+                      <p className="font-mono text-[11px] font-bold uppercase tracking-wider text-[var(--color-primary)]">
                         Digital Register 1 · Problem &amp; Departmental Work Plan
                       </p>
-                      <p className="mt-2 text-xs leading-relaxed text-slate-200">
+                      <p className="mt-2 text-xs leading-relaxed text-[var(--color-text)]">
                         {project.register1?.scopeSummary}
                       </p>
                       <div className="mt-3 flex flex-wrap gap-1.5 text-[11px]">
-                        <Badge tone="cyan">
+                        <Badge tone="primary">
                           Depts: {project.register1?.departments.join(' + ')}
                         </Badge>
                         <Badge tone="neutral">Timeline: {project.register1?.timelineType}</Badge>
@@ -881,19 +912,19 @@ export default function CampusOpsWorkspace({
                       </div>
                     </div>
 
-                    <div className="rounded-xl border border-white/10 bg-[#060913]/80 p-4">
-                      <p className="font-mono text-[11px] font-bold uppercase tracking-wider text-emerald-300">
+                    <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-elevated)] p-4">
+                      <p className="font-mono text-[11px] font-bold uppercase tracking-wider text-[var(--color-success)]">
                         Digital Register 2 · Stores vs Purchase Split
                       </p>
                       <div className="mt-2 space-y-1.5 text-xs">
                         {project.register2?.storesItems.map((si) => (
-                          <div key={si.name} className="flex justify-between text-slate-300">
+                          <div key={si.name} className="flex justify-between text-[var(--color-text-secondary)]">
                             <span>[Stores] {si.name} (×{si.qty})</span>
-                            <span className="font-mono text-emerald-300">₹0</span>
+                            <span className="font-mono font-semibold text-[var(--color-success)]">₹0</span>
                           </div>
                         ))}
                         {project.register2?.purchaseItems.map((pi) => (
-                          <div key={pi.name} className="flex justify-between text-slate-200">
+                          <div key={pi.name} className="flex justify-between text-[var(--color-text)]">
                             <span>[{pi.source}] {pi.name}</span>
                             <span className="font-mono">₹{pi.costINR.toLocaleString('en-IN')}</span>
                           </div>
@@ -904,7 +935,7 @@ export default function CampusOpsWorkspace({
 
                   {/* Step 4: 5-Stage Hierarchical Human Approval Chain */}
                   <div className="mt-5">
-                    <p className="mb-3 font-mono text-[11px] font-bold uppercase tracking-wider text-slate-300">
+                    <p className="mb-3 font-mono text-[11px] font-bold uppercase tracking-wider text-[var(--color-text-secondary)]">
                       Step 4 · 5-Stage Hierarchical Human Approval Chain (AI Never Approves Budgets)
                     </p>
                     <div className="grid gap-2.5 sm:grid-cols-5">
@@ -913,16 +944,18 @@ export default function CampusOpsWorkspace({
                           key={step.stage}
                           className={`rounded-xl border p-3 text-xs ${
                             step.status === 'Approved'
-                              ? 'border-emerald-400/35 bg-emerald-500/10'
+                              ? 'border-[var(--color-success)]/35 bg-[var(--color-success-bg)]'
                               : step.status === 'Pending'
-                                ? 'border-amber-400/45 bg-amber-500/10'
+                                ? 'border-[var(--color-warning)]/40 bg-[var(--color-warning-bg)]'
                                 : step.status === 'Rejected'
-                                  ? 'border-rose-400/40 bg-rose-500/10'
-                                  : 'border-white/10 bg-white/[0.02]'
+                                  ? 'border-[var(--color-error)]/40 bg-[var(--color-error-bg)]'
+                                  : 'border-[var(--color-border)] bg-[var(--color-surface-elevated)]'
                           }`}
                         >
                           <div className="flex items-center justify-between">
-                            <span className="font-mono text-[10px] text-slate-400">Stage {index + 1}</span>
+                            <span className="font-mono text-[10px] text-[var(--color-text-secondary)]">
+                              Stage {index + 1}
+                            </span>
                             <Badge
                               tone={
                                 step.status === 'Approved'
@@ -937,23 +970,25 @@ export default function CampusOpsWorkspace({
                               {step.status}
                             </Badge>
                           </div>
-                          <p className="mt-1.5 font-semibold text-white">{step.stage}</p>
-                          <p className="mt-0.5 text-[11px] text-slate-300">{step.actor}</p>
+                          <p className="mt-1.5 font-semibold text-[var(--color-text)]">{step.stage}</p>
+                          <p className="mt-0.5 text-[11px] text-[var(--color-text-secondary)]">{step.actor}</p>
                           {step.timestamp && (
-                            <p className="mt-0.5 font-mono text-[10px] text-slate-400">{step.timestamp}</p>
+                            <p className="mt-0.5 font-mono text-[10px] text-[var(--color-text-secondary)]">
+                              {step.timestamp}
+                            </p>
                           )}
                         </div>
                       ))}
                     </div>
 
                     {currentPending && (
-                      <div className="mt-4 flex flex-col gap-2 rounded-xl border border-amber-400/30 bg-amber-500/5 p-3.5 sm:flex-row sm:items-center">
+                      <div className="mt-4 flex flex-col gap-2 rounded-xl border border-[var(--color-warning)]/35 bg-[var(--color-warning-bg)] p-3.5 sm:flex-row sm:items-center">
                         <input
                           type="text"
                           value={approvalRemarks}
                           onChange={(e) => setApprovalRemarks(e.target.value)}
                           placeholder={`Remarks for ${currentPending.stage} sign-off...`}
-                          className="flex-1 rounded-xl border border-white/10 bg-[#060913] px-3 py-2 text-xs text-white focus:outline-none"
+                          className="nv-input flex-1 rounded-xl px-3 py-2 text-xs"
                         />
                         <div className="flex flex-wrap gap-2">
                           <Button
@@ -990,29 +1025,38 @@ export default function CampusOpsWorkspace({
               t.stage === 'Reopened (Escalated)'
           ).length === 0 && (
             <Card className="p-8 text-center">
-              <p className="text-sm text-slate-300">No repairs awaiting verification yet.</p>
-              <p className="mt-1 text-xs text-slate-500">
+              <p className="text-sm font-medium text-[var(--color-text)]">
+                No repairs awaiting verification yet.
+              </p>
+              <p className="mt-1 text-xs text-[var(--color-text-secondary)]">
                 Approved or fast-track repairs will appear here for live camera proof and closure.
               </p>
             </Card>
           )}
           {tickets
-            .filter((t) => t.stage === 'Execution & Live Verification' || t.stage === 'Closed' || t.stage === 'Reopened (Escalated)')
+            .filter(
+              (t) =>
+                t.stage === 'Execution & Live Verification' ||
+                t.stage === 'Closed' ||
+                t.stage === 'Reopened (Escalated)'
+            )
             .map((ticket) => (
-              <Card key={ticket.id} tone={ticket.stage === 'Closed' ? 'emerald' : 'cyan'} className="p-5">
+              <Card key={ticket.id} tone={ticket.stage === 'Closed' ? 'success' : 'primary'} className="p-5">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
-                      <Badge tone="indigo">{ticket.id}</Badge>
-                      <Badge tone={ticket.path === 'Path B' ? 'cyan' : 'success'}>
+                      <Badge tone="primary">{ticket.id}</Badge>
+                      <Badge tone={ticket.path === 'Path B' ? 'primary' : 'success'}>
                         {ticket.path} · {ticket.approvalId || 'Authorized'}
                       </Badge>
                       <Badge tone={ticket.stage === 'Closed' ? 'success' : 'warning'}>
                         {ticket.stage}
                       </Badge>
                     </div>
-                    <h3 className="mt-2 font-display text-lg font-bold text-white">{ticket.title}</h3>
-                    <p className="text-xs text-slate-400">
+                    <h3 className="mt-2 font-display text-lg font-bold text-[var(--color-text)]">
+                      {ticket.title}
+                    </h3>
+                    <p className="text-xs text-[var(--color-text-secondary)]">
                       Before photo: {ticket.beforePhotoLabel} · {ticket.block}, {ticket.floor}, {ticket.room}
                     </p>
                   </div>
@@ -1020,9 +1064,9 @@ export default function CampusOpsWorkspace({
 
                 {/* Live Camera Only Notice & Capture */}
                 <div className="mt-4 grid gap-4 md:grid-cols-2">
-                  <div className="rounded-xl border border-white/10 bg-[#060913]/80 p-4">
+                  <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-elevated)] p-4">
                     <div className="flex items-center justify-between">
-                      <span className="text-xs font-bold text-white">
+                      <span className="text-xs font-bold text-[var(--color-text)]">
                         Step 5 · Live-Camera "After" Proof
                       </span>
                       <Badge tone="warning">
@@ -1030,12 +1074,12 @@ export default function CampusOpsWorkspace({
                         Gallery Disabled
                       </Badge>
                     </div>
-                    <p className="mt-1 text-[11px] text-slate-400">
+                    <p className="mt-1 text-[11px] text-[var(--color-text-secondary)]">
                       Recycled gallery uploads are blocked. Technician must capture a live camera photo.
                     </p>
 
                     <div className="mt-3 flex flex-wrap items-center gap-2">
-                      <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-cyan-400 px-3.5 py-2 text-xs font-semibold text-slate-950 hover:brightness-110">
+                      <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-[var(--color-primary)] px-3.5 py-2 text-xs font-semibold text-[var(--color-on-primary)] transition hover:bg-[var(--color-primary-hover)]">
                         <Camera className="h-3.5 w-3.5" />
                         Capture Live Camera
                         <input
@@ -1049,7 +1093,7 @@ export default function CampusOpsWorkspace({
                     </div>
 
                     {ticket.afterPhotoLabel && (
-                      <div className="mt-3 rounded-lg border border-emerald-400/30 bg-emerald-500/10 p-2.5 text-xs text-emerald-200">
+                      <div className="mt-3 rounded-lg border border-[var(--color-success)]/35 bg-[var(--color-success-bg)] p-2.5 text-xs text-[var(--color-success)]">
                         <p className="font-mono font-semibold">{ticket.afterPhotoLabel}</p>
                         <p className="mt-0.5 text-[11px]">{ticket.aiSceneCheck}</p>
                       </div>
@@ -1057,16 +1101,16 @@ export default function CampusOpsWorkspace({
                   </div>
 
                   {/* Step 6: Human Confirmation or Controlled Reopening */}
-                  <div className="rounded-xl border border-white/10 bg-[#060913]/80 p-4">
-                    <span className="text-xs font-bold text-white">
+                  <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-elevated)] p-4">
+                    <span className="text-xs font-bold text-[var(--color-text)]">
                       Step 6 · Human Confirmation &amp; Controlled Reopen
                     </span>
-                    <p className="mt-1 text-[11px] text-slate-400">
+                    <p className="mt-1 text-[11px] text-[var(--color-text-secondary)]">
                       A photo alone never closes a ticket. Supervisor + Reporter confirm or reopen with counter-photo.
                     </p>
 
                     {ticket.stage === 'Closed' ? (
-                      <div className="mt-3 flex items-center gap-2 text-xs font-semibold text-emerald-300">
+                      <div className="mt-3 flex items-center gap-2 text-xs font-semibold text-[var(--color-success)]">
                         <CheckCircle2 className="h-4 w-4" />
                         Verified closed &amp; logged to permanent asset lifecycle!
                       </div>
@@ -1087,7 +1131,7 @@ export default function CampusOpsWorkspace({
                             value={reopenNote}
                             onChange={(e) => setReopenNote(e.target.value)}
                             placeholder="Counter-photo reason if issue persists..."
-                            className="flex-1 rounded-xl border border-white/10 bg-white/5 px-3 py-1.5 text-xs text-white focus:outline-none"
+                            className="nv-input flex-1 rounded-xl px-3 py-1.5 text-xs"
                           />
                           <Button
                             size="sm"
@@ -1112,14 +1156,16 @@ export default function CampusOpsWorkspace({
         <div className="space-y-4">
           {inventory.length === 0 ? (
             <Card className="p-8 text-center">
-              <p className="text-sm text-slate-300">No spare parts added to Stores inventory yet.</p>
+              <p className="text-sm text-[var(--color-text-secondary)]">
+                No spare parts added to Stores inventory yet.
+              </p>
             </Card>
           ) : (
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {inventory.map((item) => (
                 <Card key={item.id} className="p-4">
                   <div className="flex items-start justify-between gap-2">
-                    <Badge tone="indigo">{item.department}</Badge>
+                    <Badge tone="primary">{item.department}</Badge>
                     <Badge
                       tone={
                         item.status === 'In Stock'
@@ -1132,8 +1178,10 @@ export default function CampusOpsWorkspace({
                       {item.status}
                     </Badge>
                   </div>
-                  <h4 className="mt-2.5 font-display text-sm font-bold text-white">{item.name}</h4>
-                  <p className="mt-1 font-mono text-xs text-slate-400">
+                  <h4 className="mt-2.5 font-display text-sm font-bold text-[var(--color-text)]">
+                    {item.name}
+                  </h4>
+                  <p className="mt-1 font-mono text-xs text-[var(--color-text-secondary)]">
                     Available: {item.stock} {item.unit} · Unit Cost: ₹{item.unitCostINR.toLocaleString('en-IN')}
                   </p>
                 </Card>

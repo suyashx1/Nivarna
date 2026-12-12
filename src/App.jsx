@@ -261,21 +261,7 @@ export default function App() {
   const requiresAuthSection = !isSignedIn && ['ops', 'grievances', 'matches'].includes(activeSection);
 
   return (
-    <div className="relative min-h-screen bg-[#060913] text-slate-100">
-      <div className="pointer-events-none fixed inset-0 overflow-hidden">
-        <div className="animate-float-slow absolute -left-24 -top-24 h-96 w-96 rounded-full bg-cyan-500/15 blur-[120px]" />
-        <div className="animate-float-slow absolute -right-24 top-1/3 h-[28rem] w-[28rem] rounded-full bg-indigo-600/15 blur-[140px]" />
-        <div className="absolute bottom-0 left-1/3 h-80 w-80 rounded-full bg-emerald-500/10 blur-[130px]" />
-        <div
-          className="absolute inset-0 opacity-[0.03]"
-          style={{
-            backgroundImage:
-              'linear-gradient(to right, #94a3b8 1px, transparent 1px), linear-gradient(to bottom, #94a3b8 1px, transparent 1px)',
-            backgroundSize: '42px 42px',
-          }}
-        />
-      </div>
-
+    <div className="relative min-h-screen bg-[var(--color-bg)] text-[var(--color-text)]">
       <Navbar
         activeSection={activeSection}
         onSelectSection={setActiveSection}
@@ -291,13 +277,13 @@ export default function App() {
       <main className="relative z-10 min-h-[calc(100vh-130px)]">
         {requiresAuthSection ? (
           <section className="mx-auto flex max-w-xl flex-col items-center px-4 py-16 text-center">
-            <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl border border-cyan-400/30 bg-cyan-500/10 text-cyan-300">
+            <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl border border-[var(--color-border)] bg-[var(--color-primary-soft)] text-[var(--color-primary)]">
               <Lock className="h-6 w-6" />
             </div>
-            <h2 className="font-display text-2xl font-bold text-white">
+            <h2 className="font-display text-2xl font-bold text-[var(--color-text)]">
               Sign in to view your account data
             </h2>
-            <p className="mt-2 text-sm text-slate-400">
+            <p className="mt-2 text-sm text-[var(--color-text-secondary)]">
               Repairs, private complaints, and matched cases are protected per user. Sign in with
               your verified Google or campus email account to continue.
             </p>
@@ -305,7 +291,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={openSignInPage}
-                className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-cyan-400 to-indigo-500 px-5 py-2.5 text-sm font-semibold text-slate-950 shadow-lg shadow-cyan-500/20 hover:brightness-110"
+                className="inline-flex items-center gap-2 rounded-xl bg-[var(--color-primary)] px-5 py-2.5 text-sm font-semibold text-[var(--color-on-primary)] transition hover:bg-[var(--color-primary-hover)]"
               >
                 <LogIn className="h-4 w-4" />
                 Sign In
@@ -313,7 +299,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={openSignUpPage}
-                className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-5 py-2.5 text-sm font-semibold text-white hover:bg-white/10"
+                className="inline-flex items-center gap-2 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] px-5 py-2.5 text-sm font-semibold text-[var(--color-text)] transition hover:border-[var(--color-primary)]"
               >
                 <UserPlus className="h-4 w-4" />
                 Create Account
@@ -387,12 +373,12 @@ export default function App() {
         )}
       </main>
 
-      <footer className="relative z-10 border-t border-white/10 bg-[#050811]/80 py-4 text-center text-xs text-slate-500">
+      <footer className="relative z-10 border-t border-[var(--color-border)] bg-[var(--color-sidebar)] py-4 text-center text-xs text-[var(--color-text-secondary)]">
         <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-2 px-4 sm:flex-row sm:px-6">
           <span>
-            <strong className="text-slate-300">Nivarna</strong> · College Helpdesk
+            <strong className="text-[var(--color-text)]">Nivarna</strong> · Smart Campus Maintenance &amp; Resolution
           </span>
-          <span className="text-[11px] text-slate-400">
+          <span className="text-[11px] text-[var(--color-text-secondary)]">
             Repairs · Private Complaints · Lost &amp; Found
             {authLoading ? ' · Checking session...' : ''}
           </span>
@@ -417,7 +403,7 @@ export default function App() {
       />
 
       {toast && (
-        <div className="animate-fade-up fixed bottom-5 right-5 z-50 rounded-2xl border border-cyan-400/40 bg-[#0B1224]/95 px-4 py-3 text-xs font-semibold text-cyan-200 shadow-2xl backdrop-blur-xl">
+        <div className="animate-fade-up fixed bottom-5 right-5 z-50 rounded-2xl border border-[var(--color-primary)]/40 bg-[var(--color-surface)] px-4 py-3 text-xs font-semibold text-[var(--color-primary)] shadow-lg">
           {toast}
         </div>
       )}

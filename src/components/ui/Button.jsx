@@ -2,13 +2,13 @@ import React from 'react';
 
 const VARIANT_CLASSES = {
   primary:
-    'bg-gradient-to-r from-cyan-400 via-sky-400 to-indigo-500 text-slate-950 shadow-lg shadow-cyan-500/20 hover:brightness-110',
+    'bg-[var(--color-primary)] text-[var(--color-on-primary)] hover:bg-[var(--color-primary-hover)]',
   secondary:
-    'border border-cyan-400/35 bg-[#0B1224] text-cyan-100 hover:border-cyan-400/60 hover:bg-cyan-400/15',
+    'border border-[var(--color-border)] bg-[var(--color-surface-elevated)] text-[var(--color-text)] hover:border-[var(--color-primary)] hover:bg-[var(--color-primary-soft)] hover:text-[var(--color-primary)]',
   danger:
-    'bg-rose-500 text-white shadow-lg shadow-rose-500/20 hover:bg-rose-400',
+    'bg-[var(--color-error)] text-[var(--color-on-primary)] hover:opacity-90',
   ghost:
-    'border border-white/10 bg-white/5 text-slate-300 hover:border-white/20 hover:bg-white/10 hover:text-white',
+    'border border-[var(--color-border)] bg-transparent text-[var(--color-text-secondary)] hover:bg-[var(--color-primary-soft)] hover:text-[var(--color-text)]',
 };
 
 const SIZE_CLASSES = {

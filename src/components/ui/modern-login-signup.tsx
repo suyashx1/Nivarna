@@ -10,10 +10,12 @@ import {
   Loader2,
   LogOut,
   RefreshCw,
-  Sparkles,
   X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import NivarnaLogo from "@/components/NivarnaLogo";
+import { ThemeToggle } from "@/components/ui/ThemeToggle";
+import { useTheme } from "@/services/theme";
 
 export interface ExistingEmailCheckResult {
   exists: boolean;
@@ -79,6 +81,7 @@ export default function Component({
   onClearExistingAlert,
 }: ModernLoginSignupProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const { isDark } = useTheme();
   const [isLogin, setIsLogin] = useState(initialIsLogin);
   const [displayName, setDisplayName] = useState("");
   const [email, setEmail] = useState("");
@@ -109,26 +112,25 @@ export default function Component({
       scene = new THREE.Scene();
       camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
 
+      const dotVec = isDark
+        ? new THREE.Vector3(0.75, 0.75, 0.75)
+        : new THREE.Vector3(0.42, 0.49, 0.6);
+
       const uniforms = {
         u_time: { value: 0 },
         u_resolution: {
           value: new THREE.Vector2(window.innerWidth * 2, window.innerHeight * 2),
         },
         u_opacities: {
-          value: [0.3, 0.3, 0.3, 0.5, 0.5, 0.5, 0.8, 0.8, 0.8, 1.0],
+          value: isDark
+            ? [0.16, 0.16, 0.24, 0.28, 0.35, 0.4, 0.5, 0.55, 0.6, 0.65]
+            : [0.1, 0.1, 0.14, 0.18, 0.22, 0.25, 0.3, 0.34, 0.38, 0.42],
         },
         u_colors: {
-          value: [
-            new THREE.Vector3(1, 1, 1),
-            new THREE.Vector3(1, 1, 1),
-            new THREE.Vector3(1, 1, 1),
-            new THREE.Vector3(1, 1, 1),
-            new THREE.Vector3(1, 1, 1),
-            new THREE.Vector3(1, 1, 1),
-          ],
+          value: [dotVec, dotVec, dotVec, dotVec, dotVec, dotVec],
         },
-        u_total_size: { value: 20.0 },
-        u_dot_size: { value: 6.0 },
+        u_total_size: { value: 22.0 },
+        u_dot_size: { value: 4.5 },
         u_reverse: { value: 0 },
       };
 
@@ -196,9 +198,7 @@ export default function Component({
         `,
         uniforms,
         glslVersion: THREE.GLSL3,
-        blending: THREE.CustomBlending,
-        blendSrc: THREE.SrcAlphaFactor,
-        blendDst: THREE.OneFactor,
+        blending: THREE.NormalBlending,
         transparent: true,
       });
 
@@ -233,7 +233,7 @@ export default function Component({
     } catch {
       return undefined;
     }
-  }, []);
+  }, [isDark]);
 
   const switchMode = (nextIsLogin: boolean) => {
     setIsLogin(nextIsLogin);
@@ -250,9 +250,11 @@ export default function Component({
   };
 
   const inputClass =
-    "w-full rounded-md border border-[#333] bg-black px-3.5 py-2.5 text-sm text-white placeholder:text-neutral-500 outline-none transition focus:border-neutral-400";
+    "nv-input w-full rounded-xl px-3.5 py-2.5 text-sm";
   const socialBtnClass =
-    "flex w-full items-center justify-center gap-2 rounded-md border border-[#333] bg-transparent px-3 py-2.5 text-sm font-medium text-white transition hover:bg-white/[0.06] disabled:cursor-not-allowed disabled:opacity-50";
+    "flex w-full items-center justify-center gap-2 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-elevated)] px-3 py-2.5 text-sm font-semibold text-[var(--color-text)] transition hover:border-[var(--color-primary)] hover:bg-[var(--color-primary-soft)] disabled:cursor-not-allowed disabled:opacity-50";
+  const primaryBtnClass =
+    "flex w-full items-center justify-center gap-2 rounded-xl bg-[var(--color-primary)] px-3 py-2.5 text-sm font-semibold text-[var(--color-on-primary)] transition hover:bg-[var(--color-primary-hover)] disabled:cursor-not-allowed disabled:opacity-55";
 
   const GoogleIcon = (
     <svg viewBox="0 0 24 24" className="h-4 w-4 shrink-0" aria-hidden="true">
@@ -276,13 +278,13 @@ export default function Component({
   );
 
   const Logo = (
-    <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-full border border-[#333] bg-[#111] text-white shadow-inner">
-      <Sparkles className="h-5 w-5 text-cyan-300" />
+    <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface-elevated)] p-1.5">
+      <NivarnaLogo size={34} />
     </div>
   );
 
   const Footer = (
-    <p className="mt-4 text-center text-xs leading-relaxed text-[#777]">
+    <p className="mt-4 text-center text-xs leading-relaxed text-[var(--color-text-secondary)]">
       Nivarna Campus Helpdesk · User-scoped Firebase Access
       <br />
       Verified Campus Email or Google Account required.
@@ -292,67 +294,73 @@ export default function Component({
   return (
     <div
       className={cn(
-        "relative flex min-h-screen w-full items-center justify-center overflow-hidden bg-black px-4 py-8 text-white",
+        "relative flex min-h-screen w-full items-center justify-center overflow-hidden bg-[var(--color-bg)] px-4 py-8 text-[var(--color-text)]",
         className
       )}
     >
-      {/* WebGL Dot canvas */}
-      <canvas ref={canvasRef} className="pointer-events-none absolute inset-0 z-0" />
+      {/* Subtle WebGL Dot canvas */}
+      <canvas ref={canvasRef} className="pointer-events-none absolute inset-0 z-0 opacity-65" />
 
-      {/* Radial vignette */}
+      {/* Radial vignette matched to current theme */}
       <div
         className="pointer-events-none absolute inset-0 z-[1]"
         style={{
-          background:
-            "radial-gradient(circle at center, rgba(0,0,0,0.78) 0%, rgba(0,0,0,0.12) 100%)",
+          background: isDark
+            ? "radial-gradient(circle at center, rgba(0,0,0,0.82) 0%, rgba(0,0,0,0.2) 100%)"
+            : "radial-gradient(circle at center, rgba(247,249,252,0.88) 0%, rgba(247,249,252,0.25) 100%)",
         }}
       />
 
-      {/* Back button when opened from website */}
+      {/* Top Controls */}
       {onClose && (
         <button
           type="button"
           onClick={onClose}
-          className="absolute left-4 top-4 z-[3] inline-flex items-center gap-1.5 rounded-lg border border-[#333] bg-[#121212]/90 px-3 py-2 text-xs font-medium text-neutral-200 transition hover:border-neutral-500 hover:text-white sm:left-6 sm:top-6"
+          className="absolute left-4 top-4 z-[3] inline-flex items-center gap-1.5 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2 text-xs font-semibold text-[var(--color-text)] transition hover:border-[var(--color-primary)] sm:left-6 sm:top-6"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
           Back to Nivarna
         </button>
       )}
 
-      {/* Modal card */}
-      <div className="relative z-[2] flex w-full max-w-[400px] flex-col items-center rounded-xl border border-[#222] bg-[#121212]/95 p-7 shadow-[0_10px_40px_rgba(0,0,0,0.85)] backdrop-blur-md sm:p-8">
+      <div className="absolute right-4 top-4 z-[3] sm:right-6 sm:top-6">
+        <ThemeToggle />
+      </div>
+
+      {/* Auth Card */}
+      <div className="relative z-[2] flex w-full max-w-[408px] flex-col items-center rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-7 shadow-xl sm:p-8">
         {onClose && (
           <button
             type="button"
             onClick={onClose}
             aria-label="Close login page"
-            className="absolute right-3.5 top-3.5 rounded-lg p-1.5 text-neutral-400 transition hover:bg-white/10 hover:text-white"
+            className="absolute right-3.5 top-3.5 rounded-lg p-1.5 text-[var(--color-text-secondary)] transition hover:bg-[var(--color-primary-soft)] hover:text-[var(--color-text)]"
           >
             <X className="h-4 w-4" />
           </button>
         )}
+
         {pendingUser && !pendingUser.emailVerified ? (
           <div className="flex w-full max-w-[360px] flex-col items-center text-center">
             {Logo}
-            <h1 className="mb-1 text-xl font-semibold tracking-tight text-white">
+            <h1 className="mb-1 font-display text-xl font-bold tracking-tight text-[var(--color-text)]">
               Verify your account
             </h1>
-            <p className="mb-4 text-xs leading-relaxed text-[#888]">
+            <p className="mb-4 text-xs leading-relaxed text-[var(--color-text-secondary)]">
               We sent a verification link to{" "}
-              <strong className="text-white">{pendingUser.email}</strong>. Open the link so your
-              account and campus data stay protected.
+              <strong className="text-[var(--color-text)]">{pendingUser.email}</strong>. Open the
+              link so your account and campus data stay protected.
             </p>
 
             {errorMsg && (
-              <div className="mb-3 flex w-full items-start gap-2 rounded-md border border-rose-500/40 bg-rose-500/10 p-3 text-left text-xs text-rose-200">
+              <div className="mb-3 flex w-full items-start gap-2 rounded-xl border border-[var(--color-error)]/35 bg-[var(--color-error-bg)] p-3 text-left text-xs text-[var(--color-error)]">
                 <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
                 <span>{errorMsg}</span>
               </div>
             )}
 
             {infoMsg && (
-              <div className="mb-3 flex w-full items-start gap-2 rounded-md border border-emerald-500/40 bg-emerald-500/10 p-3 text-left text-xs text-emerald-200">
+              <div className="mb-3 flex w-full items-start gap-2 rounded-xl border border-[var(--color-success)]/35 bg-[var(--color-success-bg)] p-3 text-left text-xs text-[var(--color-success)]">
                 <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
                 <span>{infoMsg}</span>
               </div>
@@ -363,7 +371,7 @@ export default function Component({
                 type="button"
                 disabled={submitting}
                 onClick={onCheckVerification}
-                className="flex w-full items-center justify-center gap-2 rounded-md bg-[#ededed] px-3 py-2.5 text-sm font-medium text-black transition hover:bg-white disabled:opacity-60"
+                className={primaryBtnClass}
               >
                 {submitting ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
@@ -398,23 +406,23 @@ export default function Component({
         ) : (
           <div className="flex w-full max-w-[360px] flex-col items-center text-center">
             {Logo}
-            <h1 className="mb-1 text-[1.35rem] font-semibold tracking-[-0.025em] text-white">
+            <h1 className="mb-1 font-display text-[1.35rem] font-bold tracking-[-0.025em] text-[var(--color-text)]">
               {isLogin ? "Sign in to Nivarna" : "Create Nivarna Account"}
             </h1>
-            <p className="mb-4 text-[0.85rem] leading-snug text-[#888]">
+            <p className="mb-4 text-[0.85rem] leading-snug text-[var(--color-text-secondary)]">
               {isLogin
                 ? "Sign in with your verified Google or campus email."
                 : "Create a new account to get started."}
             </p>
 
             {!isFirebaseConfigured && (
-              <div className="mb-3 w-full space-y-1 rounded-md border border-amber-500/35 bg-amber-500/10 p-3 text-left text-[11px] text-amber-100">
-                <div className="flex items-center gap-1.5 font-semibold text-amber-300">
+              <div className="mb-3 w-full space-y-1 rounded-xl border border-[var(--color-warning)]/35 bg-[var(--color-warning-bg)] p-3 text-left text-[11px] text-[var(--color-warning)]">
+                <div className="flex items-center gap-1.5 font-semibold">
                   <AlertCircle className="h-3.5 w-3.5 shrink-0" />
                   Firebase keys not configured yet
                 </div>
-                <p className="leading-relaxed text-neutral-300">
-                  Add <code className="font-mono text-cyan-200">VITE_FIREBASE_*</code> in{" "}
+                <p className="leading-relaxed">
+                  Add <code className="font-mono font-semibold">VITE_FIREBASE_*</code> in{" "}
                   <code className="font-mono">.env</code> or Vercel to activate live authentication.
                 </p>
               </div>
@@ -422,16 +430,16 @@ export default function Component({
 
             {/* Existing email check warning in Sign Up mode */}
             {!isLogin && existingEmailAlert?.exists && (
-              <div className="mb-3 w-full space-y-2 rounded-md border border-amber-500/40 bg-amber-500/10 p-3 text-left text-xs text-amber-100">
+              <div className="mb-3 w-full space-y-2 rounded-xl border border-[var(--color-warning)]/35 bg-[var(--color-warning-bg)] p-3 text-left text-xs text-[var(--color-warning)]">
                 <div className="flex items-start gap-2">
-                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" />
+                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
                   <p className="leading-relaxed">{existingEmailAlert.message}</p>
                 </div>
                 <div className="flex flex-wrap gap-2 pl-6">
                   <button
                     type="button"
                     onClick={() => switchMode(true)}
-                    className="inline-flex items-center gap-1 rounded bg-amber-400/20 px-2.5 py-1 text-[11px] font-semibold text-amber-200 hover:bg-amber-400/30"
+                    className="inline-flex items-center gap-1 rounded-lg bg-[var(--color-primary)] px-2.5 py-1 text-[11px] font-semibold text-[var(--color-on-primary)] hover:bg-[var(--color-primary-hover)]"
                   >
                     Switch to Sign In
                     <ArrowRight className="h-3 w-3" />
@@ -440,7 +448,7 @@ export default function Component({
                     <button
                       type="button"
                       onClick={onGoogleAuth}
-                      className="inline-flex items-center gap-1 rounded border border-white/20 bg-white/10 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-white/20"
+                      className="inline-flex items-center gap-1 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-2.5 py-1 text-[11px] font-semibold text-[var(--color-text)] hover:border-[var(--color-primary)]"
                     >
                       Sign in with Google
                     </button>
@@ -450,14 +458,14 @@ export default function Component({
             )}
 
             {errorMsg && !(!isLogin && existingEmailAlert?.exists) && (
-              <div className="mb-3 flex w-full items-start gap-2 rounded-md border border-rose-500/40 bg-rose-500/10 p-3 text-left text-xs text-rose-200">
+              <div className="mb-3 flex w-full items-start gap-2 rounded-xl border border-[var(--color-error)]/35 bg-[var(--color-error-bg)] p-3 text-left text-xs text-[var(--color-error)]">
                 <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
                 <span>{errorMsg}</span>
               </div>
             )}
 
             {infoMsg && (
-              <div className="mb-3 flex w-full items-start gap-2 rounded-md border border-emerald-500/40 bg-emerald-500/10 p-3 text-left text-xs text-emerald-200">
+              <div className="mb-3 flex w-full items-start gap-2 rounded-xl border border-[var(--color-success)]/35 bg-[var(--color-success-bg)] p-3 text-left text-xs text-[var(--color-success)]">
                 <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
                 <span>{infoMsg}</span>
               </div>
@@ -489,7 +497,7 @@ export default function Component({
                   required
                 />
                 {!isLogin && checkingEmail && (
-                  <p className="mt-1 flex items-center gap-1 text-[11px] text-neutral-400">
+                  <p className="mt-1 flex items-center gap-1 text-[11px] text-[var(--color-primary)]">
                     <Loader2 className="h-3 w-3 animate-spin" />
                     Checking database...
                   </p>
@@ -523,7 +531,7 @@ export default function Component({
                   <button
                     type="button"
                     onClick={() => onForgotPassword?.(email)}
-                    className="text-[11px] text-[#888] transition hover:text-white"
+                    className="text-[11px] font-medium text-[var(--color-primary)] hover:underline"
                   >
                     Forgot password?
                   </button>
@@ -538,14 +546,14 @@ export default function Component({
                   checkingEmail ||
                   (!isLogin && Boolean(existingEmailAlert?.exists))
                 }
-                className="flex w-full items-center justify-center gap-2 rounded-md bg-[#ededed] px-3 py-2.5 text-sm font-medium text-black transition hover:bg-white disabled:cursor-not-allowed disabled:opacity-60"
+                className={primaryBtnClass}
               >
                 {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
                 {isLogin ? "Continue with Email" : "Sign Up with Email"}
               </button>
             </form>
 
-            <div className="my-3.5 h-px w-full bg-[#222]" />
+            <div className="my-3.5 h-px w-full bg-[var(--color-border)]" />
 
             <button
               type="button"
@@ -557,14 +565,14 @@ export default function Component({
               {isLogin ? "Continue with Google" : "Sign up with Google"}
             </button>
 
-            <div className="mt-4 text-sm text-[#888]">
+            <div className="mt-4 text-sm text-[var(--color-text-secondary)]">
               {isLogin ? (
                 <>
                   Don&apos;t have an account?{" "}
                   <button
                     type="button"
                     onClick={() => switchMode(false)}
-                    className="font-medium text-white hover:underline"
+                    className="font-semibold text-[var(--color-primary)] hover:underline"
                   >
                     Sign Up
                   </button>
@@ -575,7 +583,7 @@ export default function Component({
                   <button
                     type="button"
                     onClick={() => switchMode(true)}
-                    className="font-medium text-white hover:underline"
+                    className="font-semibold text-[var(--color-primary)] hover:underline"
                   >
                     Sign In
                   </button>
