@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 220" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="320" y2="220" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#170B14"/>
+      <stop offset="100%" stop-color="#24101D"/>
+    </linearGradient>
+    <linearGradient id="pack" x1="100" y1="45" x2="220" y2="185" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#EF4444"/>
+      <stop offset="100%" stop-color="#991B1B"/>
+    </linearGradient>
+  </defs>
+  <rect width="320" height="220" rx="18" fill="url(#bg)"/>
+  <circle cx="160" cy="118" r="80" fill="#F43F5E" fill-opacity="0.18"/>
+  <!-- Top Loop -->
+  <path d="M144 44C144 30 176 30 176 44" stroke="#7F1D1D" stroke-width="7" stroke-linecap="round"/>
+  <!-- Main Pack -->
+  <rect x="106" y="44" width="108" height="140" rx="30" fill="url(#pack)"/>
+  <!-- Front Pocket -->
+  <rect x="118" y="112" width="84" height="58" rx="16" fill="#B91C1C" stroke="#FCA5A5" stroke-opacity="0.3" stroke-width="1.5"/>
+  <!-- Zipper -->
+  <line x1="126" y1="120" x2="194" y2="120" stroke="#1E293B" stroke-width="3" stroke-linecap="round"/>
+  <rect x="157" y="117" width="6" height="10" rx="2" fill="#E2E8F0"/>
+  <!-- Swoosh-like stripe -->
+  <path d="M135 80C148 92 172 86 188 74" stroke="#F8FAFC" stroke-width="4.5" stroke-linecap="round"/>
+</svg>

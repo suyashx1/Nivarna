@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 220" fill="none">
+  <defs>
+    <linearGradient id="bg6" x1="0" y1="0" x2="320" y2="220" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#17152B"/>
+      <stop offset="100%" stop-color="#271F45"/>
+    </linearGradient>
+  </defs>
+  <rect width="320" height="220" rx="18" fill="url(#bg6)"/>
+  <circle cx="160" cy="112" r="76" fill="#A78BFA" fill-opacity="0.14"/>
+  <!-- Eyeglass case underneath -->
+  <rect x="70" y="132" width="180" height="44" rx="22" fill="#334155" stroke="#475569" stroke-width="2"/>
+  <!-- Eyeglasses -->
+  <rect x="78" y="74" width="68" height="50" rx="16" fill="#38BDF8" fill-opacity="0.15" stroke="#1E293B" stroke-width="6"/>
+  <rect x="174" y="74" width="68" height="50" rx="16" fill="#38BDF8" fill-opacity="0.15" stroke="#1E293B" stroke-width="6"/>
+  <path d="M146 92 C154 85, 166 85, 174 92" stroke="#1E293B" stroke-width="6" stroke-linecap="round"/>
+  <path d="M78 88 L56 80 M242 88 L264 80" stroke="#1E293B" stroke-width="5" stroke-linecap="round"/>
+  <!-- Lens glare -->
+  <path d="M92 86 L108 112" stroke="#E0F2FE" stroke-opacity="0.5" stroke-width="4" stroke-linecap="round"/>
+  <path d="M188 86 L204 112" stroke="#E0F2FE" stroke-opacity="0.5" stroke-width="4" stroke-linecap="round"/>
+</svg>

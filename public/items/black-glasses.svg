@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 220" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="320" y2="220" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0B0F1A"/>
+      <stop offset="100%" stop-color="#171E2E"/>
+    </linearGradient>
+  </defs>
+  <rect width="320" height="220" rx="18" fill="url(#bg)"/>
+  <!-- Hard Case -->
+  <rect x="74" y="116" width="172" height="56" rx="24" fill="#1E293B" stroke="#475569" stroke-width="2"/>
+  <line x1="78" y1="144" x2="242" y2="144" stroke="#0F172A" stroke-width="2.5"/>
+  <!-- Eyeglasses -->
+  <rect x="86" y="64" width="60" height="38" rx="10" fill="#38BDF8" fill-opacity="0.16" stroke="#E2E8F0" stroke-width="5"/>
+  <rect x="174" y="64" width="60" height="38" rx="10" fill="#38BDF8" fill-opacity="0.16" stroke="#E2E8F0" stroke-width="5"/>
+  <path d="M146 78C153 72 167 72 174 78" stroke="#E2E8F0" stroke-width="5" stroke-linecap="round"/>
+</svg>

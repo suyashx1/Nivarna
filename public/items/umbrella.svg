@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 220" fill="none">
+  <defs>
+    <linearGradient id="bg8" x1="0" y1="0" x2="320" y2="220" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0C1922"/>
+      <stop offset="100%" stop-color="#132D36"/>
+    </linearGradient>
+  </defs>
+  <rect width="320" height="220" rx="18" fill="url(#bg8)"/>
+  <circle cx="160" cy="112" r="74" fill="#14B8A6" fill-opacity="0.14"/>
+  <!-- Umbrella shaft -->
+  <path d="M160 32 L160 166 C160 182, 182 182, 182 166" stroke="#D97706" stroke-width="6" stroke-linecap="round"/>
+  <!-- Canopy -->
+  <path d="M72 108 C80 56, 120 42, 160 42 C200 42, 240 56, 248 108 Q226 98 204 108 Q182 98 160 108 Q138 98 116 108 Q94 98 72 108 Z" fill="#0D9488" stroke="#5EEAD4" stroke-opacity="0.4" stroke-width="1.5"/>
+  <path d="M160 42 C142 68, 134 88, 116 108 M160 42 C178 68, 186 88, 204 108" stroke="#115E59" stroke-width="2"/>
+  <circle cx="160" cy="36" r="4" fill="#94A3B8"/>
+</svg>

@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 220" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="320" y2="220" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#071320"/>
+      <stop offset="100%" stop-color="#0F2136"/>
+    </linearGradient>
+  </defs>
+  <rect width="320" height="220" rx="18" fill="url(#bg)"/>
+  <!-- Keyring -->
+  <circle cx="152" cy="76" r="24" stroke="#CBD5E1" stroke-width="5"/>
+  <!-- Cyan NFC Fob -->
+  <rect x="94" y="96" width="38" height="58" rx="19" transform="rotate(14 94 96)" fill="#06B6D4" stroke="#67E8F9" stroke-width="2"/>
+  <circle cx="110" cy="112" r="5" fill="#083344"/>
+  <!-- Brass Key 1 -->
+  <rect x="150" y="98" width="14" height="72" rx="4" transform="rotate(-12 150 98)" fill="#FBBF24"/>
+  <rect x="163" y="142" width="10" height="7" rx="2" transform="rotate(-12 163 142)" fill="#FBBF24"/>
+  <!-- Silver Key 2 -->
+  <rect x="176" y="92" width="13" height="64" rx="4" transform="rotate(-28 176 92)" fill="#94A3B8"/>
+</svg>

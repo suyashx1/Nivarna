@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 220" fill="none">
+  <defs>
+    <linearGradient id="bg2" x1="0" y1="0" x2="320" y2="220" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#111827"/>
+      <stop offset="100%" stop-color="#1E1B4B"/>
+    </linearGradient>
+    <linearGradient id="case" x1="100" y1="55" x2="220" y2="175" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F8FAFC"/>
+      <stop offset="100%" stop-color="#CBD5E1"/>
+    </linearGradient>
+  </defs>
+  <rect width="320" height="220" rx="18" fill="url(#bg2)"/>
+  <circle cx="160" cy="112" r="72" fill="#818CF8" fill-opacity="0.16"/>
+  <ellipse cx="160" cy="182" rx="54" ry="9" fill="#020617" fill-opacity="0.5"/>
+  <!-- AirPods Pro style charging case -->
+  <rect x="96" y="62" width="128" height="106" rx="28" fill="url(#case)" stroke="#E2E8F0" stroke-width="2"/>
+  <!-- Lid seam -->
+  <path d="M97 98 H223" stroke="#94A3B8" stroke-width="2"/>
+  <!-- Hinge shadow -->
+  <rect x="135" y="95" width="50" height="6" rx="3" fill="#64748B" fill-opacity="0.35"/>
+  <!-- Charging LED -->
+  <circle cx="160" cy="126" r="4" fill="#10B981"/>
+  <circle cx="160" cy="126" r="8" fill="#10B981" fill-opacity="0.25"/>
+  <!-- Subtle engraving badge -->
+  <rect x="136" y="146" width="48" height="4" rx="2" fill="#94A3B8" fill-opacity="0.5"/>
+</svg>

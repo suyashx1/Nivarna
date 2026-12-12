@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 220" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="320" y2="220" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#091522"/>
+      <stop offset="100%" stop-color="#142336"/>
+    </linearGradient>
+    <linearGradient id="brick" x1="100" y1="58" x2="195" y2="155" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F8FAFC"/>
+      <stop offset="100%" stop-color="#CBD5E1"/>
+    </linearGradient>
+  </defs>
+  <rect width="320" height="220" rx="18" fill="url(#bg)"/>
+  <circle cx="160" cy="112" r="82" fill="#22D3EE" fill-opacity="0.12"/>
+  <!-- Braided Cable Loop -->
+  <path d="M188 122C225 122 246 98 242 74C238 52 212 52 206 72C200 94 226 112 248 136" stroke="#E2E8F0" stroke-width="5" stroke-linecap="round"/>
+  <rect x="242" y="132" width="18" height="10" rx="2.5" transform="rotate(38 242 132)" fill="#94A3B8"/>
+  <!-- Power Brick -->
+  <rect x="92" y="60" width="98" height="98" rx="16" fill="url(#brick)" stroke="#94A3B8" stroke-width="1.5"/>
+  <!-- Prongs -->
+  <rect x="74" y="88" width="18" height="8" rx="2" fill="#94A3B8"/>
+  <rect x="74" y="120" width="18" height="8" rx="2" fill="#94A3B8"/>
+  <!-- Center Port -->
+  <rect x="132" y="102" width="18" height="12" rx="4" fill="#334155"/>
+  <text x="141" y="144" text-anchor="middle" fill="#64748B" font-family="sans-serif" font-size="10" font-weight="700">67W USB-C</text>
+</svg>
