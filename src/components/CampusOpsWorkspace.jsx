@@ -33,12 +33,12 @@ import {
 } from '../services/campusOpsEngine';
 
 const OPS_TABS = [
-  { id: 'reactive', label: '1B. Reactive Faults', icon: Wrench },
-  { id: 'preventive', label: '1A. Preventive Calendar', icon: CalendarClock },
-  { id: 'triage', label: '2. Dept Triage & Fork', icon: GitFork },
-  { id: 'projects', label: '3–4. Two-Register & Approvals', icon: FileSpreadsheet },
-  { id: 'execution', label: '5–6. Live Camera & Lifecycle', icon: Camera },
-  { id: 'stores', label: 'Stores & Bulk List', icon: Package },
+  { id: 'reactive', label: 'Report a Fix', icon: Wrench },
+  { id: 'preventive', label: 'Routine Checks', icon: CalendarClock },
+  { id: 'triage', label: 'Check & Route', icon: GitFork },
+  { id: 'projects', label: 'Approvals', icon: FileSpreadsheet },
+  { id: 'execution', label: 'Verify Work', icon: Camera },
+  { id: 'stores', label: 'Parts Stock', icon: Package },
 ];
 
 export default function CampusOpsWorkspace({
@@ -323,14 +323,14 @@ export default function CampusOpsWorkspace({
       <div className="mb-6 flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
         <div>
           <div className="mb-2 flex flex-wrap items-center gap-2">
-            <Badge tone="cyan">Track 1 · Campus Operations MVP</Badge>
-            <Badge tone="indigo">Role: {currentRole.shortLabel}</Badge>
+            <Badge tone="cyan">Campus Repairs</Badge>
+            <Badge tone="indigo">Viewing as: {currentRole.shortLabel}</Badge>
           </div>
           <h2 className="font-display text-2xl font-extrabold text-white sm:text-3xl">
-            Operations, Maintenance &amp; Two-Register Approvals
+            Campus Fixes &amp; Repairs
           </h2>
-          <p className="mt-1 font-mono text-xs text-slate-400">
-            AI proposes → Rules control → Humans approve → Evidence validates → Reporter confirms → Audit records.
+          <p className="mt-1 text-sm text-slate-400">
+            Report a problem, check repair progress, or approve work.
           </p>
         </div>
 
@@ -339,8 +339,7 @@ export default function CampusOpsWorkspace({
           <div className="inline-flex items-center gap-2 rounded-xl border border-amber-400/35 bg-amber-500/10 px-3.5 py-2 text-xs text-amber-200">
             <AlertTriangle className="h-4 w-4 shrink-0 text-amber-300" />
             <span>
-              <strong>Bottleneck Alert:</strong> {bottlenecks[0].ticketId} stalled at{' '}
-              {bottlenecks[0].stage}
+              <strong>Waiting:</strong> {bottlenecks[0].ticketId} at {bottlenecks[0].stage}
             </span>
           </div>
         )}
@@ -372,16 +371,16 @@ export default function CampusOpsWorkspace({
       {subTab === 'reactive' && (
         <div className="grid gap-6 lg:grid-cols-[1.25fr_0.95fr]">
           <Card tone="cyan" className="p-5 sm:p-6">
-            <div className="mb-4 flex items-center justify-between">
+            <div className="mb-4 flex items-center justify-between gap-2">
               <div>
                 <h3 className="font-display text-lg font-bold text-white">
-                  Report Fault — Structured Campus Directory (Zero QR)
+                  Report a Problem
                 </h3>
                 <p className="text-xs text-slate-400">
-                  Select Block → Floor → Room → Asset. Automatically checks for duplicate open tickets.
+                  Pick the building, floor, and room below.
                 </p>
               </div>
-              <Badge tone="success">Universal Access</Badge>
+              <Badge tone="success">Open to All</Badge>
             </div>
 
             <form onSubmit={handleSubmitReactiveFault} className="space-y-4">
@@ -532,38 +531,38 @@ export default function CampusOpsWorkspace({
           {/* Assistive AI Triage Card */}
           <div className="space-y-4">
             <Card tone="emerald" className="p-5">
-              <div className="mb-3 flex items-center justify-between">
+              <div className="mb-3 flex items-center justify-between gap-2">
                 <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-emerald-300">
                   <Sparkles className="h-4 w-4" />
-                  AI Triage (Assistive Only)
+                  Suggested Routing
                 </span>
-                <Badge tone="neutral">Humans Decide</Badge>
+                <Badge tone="neutral">Staff Reviews</Badge>
               </div>
-              <p className="mb-4 text-xs text-slate-300">
-                Live preview of how Nivarna AI classifies your description before routing to Department Heads:
+              <p className="mb-3 text-xs text-slate-400">
+                Automatic suggestion based on your description:
               </p>
 
               <div className="space-y-2.5 rounded-xl border border-white/10 bg-[#060913]/80 p-3.5 text-xs">
                 <div className="flex items-center justify-between">
-                  <span className="text-slate-400">Proposed Primary Dept:</span>
+                  <span className="text-slate-400">Department:</span>
                   <Badge tone="cyan">{aiProposal.primaryDept}</Badge>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="text-slate-400">Proposed Urgency:</span>
+                  <span className="text-slate-400">Priority:</span>
                   <Badge tone={aiProposal.urgency === 'Immediate' ? 'danger' : 'warning'}>
                     {aiProposal.urgency}
                   </Badge>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="text-slate-400">Cross-Dept Dependencies:</span>
+                  <span className="text-slate-400">Extra Team:</span>
                   <span className="font-mono text-slate-200">
-                    {aiProposal.supportingDepts.length ? aiProposal.supportingDepts.join(' + ') : 'None (Single Dept)'}
+                    {aiProposal.supportingDepts.length ? aiProposal.supportingDepts.join(' + ') : 'None'}
                   </span>
                 </div>
                 <div className="flex items-center justify-between border-t border-white/10 pt-2">
-                  <span className="text-slate-400">Projected Execution Path:</span>
+                  <span className="text-slate-400">Process:</span>
                   <Badge tone={aiProposal.requiresTwoRegisterPathB ? 'indigo' : 'success'}>
-                    {aiProposal.requiresTwoRegisterPathB ? 'Path B (Two-Register)' : 'Path A (Fast Track)'}
+                    {aiProposal.requiresTwoRegisterPathB ? 'Project Approval' : 'Quick Fix'}
                   </Badge>
                 </div>
               </div>

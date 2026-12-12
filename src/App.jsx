@@ -221,13 +221,13 @@ export default function App() {
         )}
       </main>
 
-      <footer className="relative z-10 border-t border-white/10 bg-[#050811]/80 py-5 text-center text-xs text-slate-500">
+      <footer className="relative z-10 border-t border-white/10 bg-[#050811]/80 py-4 text-center text-xs text-slate-500">
         <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-2 px-4 sm:flex-row sm:px-6">
           <span>
-            <strong className="text-slate-300">Nivarna</strong> · AI Campus Lost &amp; Found + Operations &amp; Grievance Platform
+            <strong className="text-slate-300">Nivarna</strong> · College Helpdesk
           </span>
-          <span className="font-mono text-[11px] text-slate-400">
-            Frontend-only · Figma Design System + Code Connect Ready
+          <span className="text-[11px] text-slate-400">
+            Repairs · Private Complaints · Lost &amp; Found
           </span>
         </div>
       </footer>

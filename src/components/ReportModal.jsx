@@ -68,10 +68,10 @@ export default function ReportModal({ isOpen, initialPrefill, onClose, onSubmit 
         <div className="mb-5 flex items-center justify-between border-b border-white/10 pb-3.5">
           <div>
             <h2 id="report-modal-title" className="font-display text-xl font-bold text-white">
-              Report Campus Item
+              Report Lost or Found Item
             </h2>
             <p className="text-xs text-slate-400">
-              Saved to local demo store (Firebase Firestore hook ready).
+              Share basic details so our AI can match it right away.
             </p>
           </div>
           <button

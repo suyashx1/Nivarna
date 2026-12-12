@@ -34,13 +34,13 @@ export default function MatchedCasesView({
         <div>
           <div className="mb-2 inline-flex items-center gap-1.5 rounded-full border border-emerald-400/25 bg-emerald-500/10 px-3 py-1 text-xs font-medium text-emerald-300">
             <GitCompareArrows className="h-3.5 w-3.5" />
-            <span>AI Lost ↔ Found Case Pairs</span>
+            <span>Matched Items</span>
           </div>
           <h2 className="font-display text-2xl font-extrabold text-white sm:text-3xl">
-            Matched Campus Cases
+            Matched Lost &amp; Found Cases
           </h2>
           <p className="mt-1 text-sm text-slate-400">
-            Side-by-side pairs automatically linked by Gemini keyword similarity &amp; zone proximity.
+            Lost reports paired automatically with found items on campus.
           </p>
         </div>
 

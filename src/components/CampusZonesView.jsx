@@ -8,13 +8,13 @@ export default function CampusZonesView({ items, onAskAiForZone }) {
       <div className="mb-6">
         <div className="mb-2 inline-flex items-center gap-1.5 rounded-full border border-cyan-400/25 bg-cyan-500/10 px-3 py-1 text-xs font-medium text-cyan-300">
           <MapPin className="h-3.5 w-3.5" />
-          <span>Campus Desks &amp; Hotspots</span>
+          <span>Campus Locations</span>
         </div>
         <h2 className="font-display text-2xl font-extrabold text-white sm:text-3xl">
-          Campus Zones &amp; Drop-Off Desks
+          Campus Desks &amp; Locations
         </h2>
         <p className="mt-1 text-sm text-slate-400">
-          Click any building to launch Nivarna AI pre-filtered for items reported in that zone.
+          Pick any building to check items reported there.
         </p>
       </div>
 

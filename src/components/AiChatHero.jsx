@@ -21,10 +21,10 @@ import {
 import { runAiCampusSearch } from '../services/geminiMatcher';
 
 const HELPDESK_QUICK_PROMPTS = [
-  'I found a blue bottle near the Main Library',
+  'I found a blue bottle in the Main Library',
   'Washroom toilet seat cracked in Block B Floor 2',
   'Ceiling fan inside false ceiling is sparking',
-  'How do I file an anonymous harassment grievance?',
+  'How do I file an anonymous complaint?',
 ];
 
 export default function AiChatHero({
@@ -132,7 +132,7 @@ export default function AiChatHero({
       >
         <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-cyan-400/25 bg-cyan-500/10 px-3.5 py-1 text-xs font-medium text-cyan-200 shadow-sm">
           <Sparkles className="h-3.5 w-3.5 text-cyan-300" />
-          <span>Nivarna AI · General College Helpdesk &amp; Operations</span>
+          <span>College Helpdesk AI</span>
         </div>
 
         <h1
@@ -140,17 +140,15 @@ export default function AiChatHero({
             hasConversation ? 'text-2xl sm:text-3xl' : 'text-3xl sm:text-5xl'
           }`}
         >
-          Fixes, complaints, grievances, or lost gear—{' '}
+          How can we{' '}
           <span className="bg-gradient-to-r from-cyan-300 via-indigo-300 to-emerald-300 bg-clip-text text-transparent">
-            just ask Nivarna.
+            help you today?
           </span>
         </h1>
 
         {!hasConversation && (
-          <p className="mx-auto mt-4 max-w-2xl text-sm leading-relaxed text-slate-300 sm:text-base">
-            Your unified college helpdesk. Report a broken fan or washroom leak, check two-register
-            approvals, get confidential grievance guidance, or match lost &amp; found items across
-            campus.
+          <p className="mx-auto mt-3 max-w-xl text-sm text-slate-300 sm:text-base">
+            Report a campus repair, file a private complaint, or find lost &amp; found items.
           </p>
         )}
       </div>
@@ -194,23 +192,23 @@ export default function AiChatHero({
                     {/* Keyword Extraction Chips */}
                     {msg.extracted && (
                       <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-white/10 bg-[#070B16]/80 px-3 py-2">
-                        <span className="mr-1 inline-flex items-center gap-1 font-mono text-[11px] font-semibold uppercase tracking-wider text-cyan-300">
+                        <span className="mr-1 inline-flex items-center gap-1 font-mono text-[11px] font-medium text-cyan-300">
                           <Cpu className="h-3.5 w-3.5" />
-                          Gemini Routing:
+                          Keywords:
                         </span>
                         <span className="rounded-md bg-indigo-500/20 px-2 py-0.5 font-mono text-[11px] font-medium text-indigo-200 ring-1 ring-indigo-400/30">
                           {msg.domain === 'track1'
-                            ? 'track1:campus-ops'
+                            ? 'Repairs'
                             : msg.domain === 'track2'
-                              ? 'track2:grievance'
-                              : `intent:${msg.extracted.intent}`}
+                              ? 'Private Complaint'
+                              : msg.extracted.intent}
                         </span>
-                        {msg.extracted.keywords.map((kw) => (
+                        {msg.extracted.keywords.slice(0, 4).map((kw) => (
                           <span
                             key={kw}
                             className="rounded-md bg-cyan-500/15 px-2 py-0.5 font-mono text-[11px] text-cyan-200 ring-1 ring-cyan-400/25"
                           >
-                            #{kw}
+                            {kw}
                           </span>
                         ))}
                       </div>
@@ -570,22 +568,21 @@ export default function AiChatHero({
 
       {/* 3 College Helpdesk Pillar Cards */}
       {!hasConversation && (
-        <div className="mx-auto mt-10 grid w-full max-w-5xl grid-cols-1 gap-3.5 sm:grid-cols-3">
+        <div className="mx-auto mt-10 grid w-full max-w-4xl grid-cols-1 gap-3.5 sm:grid-cols-3">
           <button
             type="button"
             onClick={() => onNavigateSection('ops')}
             className="rounded-2xl border border-cyan-400/25 bg-cyan-500/[0.06] p-4 text-left backdrop-blur-lg transition hover:-translate-y-0.5 hover:border-cyan-400/50"
           >
             <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-cyan-300">Track 1 · Maintenance &amp; Ops</span>
+              <span className="text-xs font-semibold text-cyan-300">Repairs &amp; Fixes</span>
               <Wrench className="h-4 w-4 text-cyan-300" />
             </div>
             <p className="mt-1.5 font-display text-sm font-bold text-white">
-              Fixes, Inspections &amp; Approvals
+              Report Campus Problems
             </p>
-            <p className="mt-1 text-xs leading-relaxed text-slate-300">
-              Zero-QR fault reporting, +1 duplicates, Two-Register estimates (#660), 5-stage human
-              approvals &amp; live camera proof.
+            <p className="mt-1 text-xs text-slate-300">
+              Broken fans, leaks, approvals &amp; repair tracking.
             </p>
           </button>
 
@@ -595,15 +592,14 @@ export default function AiChatHero({
             className="rounded-2xl border border-rose-400/25 bg-rose-500/[0.06] p-4 text-left backdrop-blur-lg transition hover:-translate-y-0.5 hover:border-rose-400/50"
           >
             <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-rose-300">Track 2 · Isolated Vault</span>
+              <span className="text-xs font-semibold text-rose-300">Private Complaints</span>
               <Lock className="h-4 w-4 text-rose-300" />
             </div>
             <p className="mt-1.5 font-display text-sm font-bold text-white">
-              Confidential Student Grievances
+              Safe &amp; Anonymous Help
             </p>
-            <p className="mt-1 text-xs leading-relaxed text-slate-300">
-              Protected ID or True Anonymous 16-char receipt, COI-aware routing &amp; UGC/POSH
-              statutory compliance clocks.
+            <p className="mt-1 text-xs text-slate-300">
+              Confidential reporting hidden from maintenance staff.
             </p>
           </button>
 
@@ -613,15 +609,14 @@ export default function AiChatHero({
             className="rounded-2xl border border-emerald-400/25 bg-emerald-500/[0.06] p-4 text-left backdrop-blur-lg transition hover:-translate-y-0.5 hover:border-emerald-400/50"
           >
             <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-emerald-300">Campus Lost &amp; Found AI</span>
+              <span className="text-xs font-semibold text-emerald-300">Lost &amp; Found</span>
               <Search className="h-4 w-4 text-emerald-300" />
             </div>
             <p className="mt-1.5 font-display text-sm font-bold text-white">
-              Gemini Keyword Item Recovery
+              Find Missing Items
             </p>
-            <p className="mt-1 text-xs leading-relaxed text-slate-300">
-              Instant Lost ↔ Found matching across {items.length} campus reports, item photos &amp;
-              building handover desks.
+            <p className="mt-1 text-xs text-slate-300">
+              Search {items.length} lost &amp; found items across campus.
             </p>
           </button>
         </div>

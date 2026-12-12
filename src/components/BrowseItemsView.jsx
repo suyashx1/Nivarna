@@ -32,10 +32,10 @@ export default function BrowseItemsView({ items, onInspectItem }) {
       <div className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
           <h2 className="font-display text-2xl font-extrabold text-white sm:text-3xl">
-            Browse Campus Reports
+            Lost &amp; Found Items
           </h2>
           <p className="mt-1 text-sm text-slate-400">
-            Live mock Firebase collection of all lost, found, and reunited items on campus.
+            Browse all lost, found, and returned items on campus.
           </p>
         </div>
 

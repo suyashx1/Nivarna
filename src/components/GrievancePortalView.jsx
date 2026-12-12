@@ -44,18 +44,16 @@ export default function GrievancePortalView({
           <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl border border-rose-400/35 bg-rose-500/15 text-rose-300">
             <Lock className="h-7 w-7" />
           </div>
-          <Badge tone="danger">Track 2 · Strict Data Isolation Active</Badge>
+          <Badge tone="danger">Private Area</Badge>
           <h2 className="mt-3 font-display text-2xl font-extrabold text-white">
-            Zero Visibility for Track 1 Operational Roles
+            Hidden from Maintenance &amp; General Staff
           </h2>
-          <p className="mx-auto mt-2 max-w-xl text-sm leading-relaxed text-slate-300">
-            You are currently viewing as <strong>{currentRole.label}</strong>. Sensitive student
-            grievances live in an isolated, encrypted Track 2 store and are completely invisible to
-            maintenance staff, stores managers, and general operational dashboards.
+          <p className="mx-auto mt-2 max-w-lg text-sm text-slate-300">
+            You are viewing as <strong>{currentRole.label}</strong>. Only students and the
+            Grievance Officer can view private complaints.
           </p>
-          <p className="mt-4 font-mono text-xs text-slate-400">
-            Switch your active role in the top bar / burger menu to “Students &amp; Faculty” or
-            “Independent Grievance Officer” to test Track 2.
+          <p className="mt-3 text-xs text-slate-400">
+            Switch your role in the top menu to “Student” or “Grievance Officer” to open this page.
           </p>
         </Card>
       </section>
@@ -161,18 +159,14 @@ export default function GrievancePortalView({
       <div className="mb-6 flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
         <div>
           <div className="mb-2 flex flex-wrap items-center gap-2">
-            <Badge tone="rose">Track 2 · Strictly Isolated</Badge>
-            <Badge tone="success">
-              <ShieldCheck className="h-3 w-3" />
-              Separate Encrypted Store
-            </Badge>
-            <Badge tone="indigo">Role: {currentRole.shortLabel}</Badge>
+            <Badge tone="rose">Private &amp; Safe</Badge>
+            <Badge tone="indigo">Viewing as: {currentRole.shortLabel}</Badge>
           </div>
           <h2 className="font-display text-2xl font-extrabold text-white sm:text-3xl">
-            Confidential Student Grievance Portal
+            Confidential Complaints
           </h2>
           <p className="mt-1 text-sm text-slate-400">
-            Supports Protected Identity (UGC/ICC) and True Anonymous reporting with COI-aware routing &amp; statutory clocks.
+            Report harassment, ragging, or safety issues privately or anonymously.
           </p>
         </div>
       </div>
@@ -181,24 +175,27 @@ export default function GrievancePortalView({
         {/* Left: Dual Reporting Form */}
         <Card tone="rose" className="p-5 sm:p-6">
           <h3 className="font-display text-lg font-bold text-white">
-            Submit Confidential or Anonymous Grievance
+            File a Private Complaint
           </h3>
 
           <form onSubmit={handleSubmitGrievance} className="mt-4 space-y-4">
             {/* Dual Reporting Modes */}
             <div className="grid grid-cols-2 gap-2 rounded-2xl border border-white/10 bg-[#060913] p-1">
-              {['True Anonymous', 'Confidential (Protected ID)'].map((m) => (
+              {[
+                { val: 'True Anonymous', label: 'Anonymous (No Name)' },
+                { val: 'Confidential (Protected ID)', label: 'With My Name (Private)' },
+              ].map((m) => (
                 <button
-                  key={m}
+                  key={m.val}
                   type="button"
-                  onClick={() => setMode(m)}
+                  onClick={() => setMode(m.val)}
                   className={`rounded-xl px-3 py-2 text-xs font-semibold transition ${
-                    mode === m
+                    mode === m.val
                       ? 'bg-rose-500/20 text-rose-200 ring-1 ring-rose-400/45'
                       : 'text-slate-400 hover:text-white'
                   }`}
                 >
-                  {m}
+                  {m.label}
                 </button>
               ))}
             </div>
@@ -207,19 +204,19 @@ export default function GrievancePortalView({
               <div className="flex items-center gap-2.5 rounded-xl border border-emerald-400/25 bg-emerald-500/10 px-3.5 py-2.5 text-xs text-emerald-200">
                 <EyeOff className="h-4 w-4 shrink-0 text-emerald-300" />
                 <span>
-                  No login required · EXIF &amp; metadata stripped · Generates a unique 16-char receipt code.
+                  No login needed. You will get a private 16-character code to track replies.
                 </span>
               </div>
             ) : (
               <div>
                 <label className="mb-1 block text-xs font-medium text-slate-300">
-                  Student Identity (Encrypted — Visible Only to Independent Officer)
+                  Your Name &amp; Roll No (Only the Grievance Officer can see this)
                 </label>
                 <input
                   type="text"
                   value={studentIdentity}
                   onChange={(e) => setStudentIdentity(e.target.value)}
-                  placeholder="Name / Roll No (encrypted in Track 2 vault)"
+                  placeholder="Enter your name and roll number"
                   className="w-full rounded-xl border border-white/10 bg-[#060913] px-3.5 py-2.5 text-sm text-white focus:outline-none"
                 />
               </div>
@@ -227,7 +224,7 @@ export default function GrievancePortalView({
 
             <div className="grid gap-3 sm:grid-cols-2">
               <div>
-                <label className="mb-1 block text-xs font-medium text-slate-300">Category</label>
+                <label className="mb-1 block text-xs font-medium text-slate-300">Issue Type</label>
                 <select
                   value={category}
                   onChange={(e) => setCategory(e.target.value)}
@@ -242,7 +239,7 @@ export default function GrievancePortalView({
 
               <div>
                 <label className="mb-1 block text-xs font-medium text-slate-300">
-                  Statutory Compliance Clock
+                  Policy / Timeline
                 </label>
                 <select
                   value={framework}
@@ -258,34 +255,34 @@ export default function GrievancePortalView({
 
             <div>
               <label className="mb-1 block text-xs font-medium text-slate-300">
-                Conflict-of-Interest (COI) Exclusion — Named Faculty / Warden / Admin (Optional)
+                Who is involved? (Optional — we will keep this away from them)
               </label>
               <input
                 type="text"
                 value={namedPerson}
                 onChange={(e) => setNamedPerson(e.target.value)}
-                placeholder="e.g., Hostel Warden (Block C) — automatically excluded from routing"
+                placeholder="e.g., Hostel Warden (Block C)"
                 className="w-full rounded-xl border border-white/10 bg-[#060913] px-3.5 py-2.5 text-sm text-white focus:outline-none"
               />
             </div>
 
             <div>
               <label className="mb-1 block text-xs font-medium text-slate-300">
-                Grievance Details *
+                What happened? *
               </label>
               <textarea
                 required
                 rows={3}
                 value={summary}
                 onChange={(e) => setSummary(e.target.value)}
-                placeholder="Describe incident securely..."
+                placeholder="Share details safely..."
                 className="w-full rounded-xl border border-white/10 bg-[#060913] px-3.5 py-2.5 text-sm text-white focus:outline-none"
               />
             </div>
 
             <Button variant="danger" type="submit" className="w-full">
               <FileWarning className="h-4 w-4" />
-              Submit to Isolated Track 2 Vault
+              Submit Private Complaint
             </Button>
 
             {lastCreatedCode && (

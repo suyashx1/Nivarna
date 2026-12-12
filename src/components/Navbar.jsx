@@ -17,12 +17,12 @@ import {
 import { USER_ROLES } from '../data/campusOpsData';
 
 const NAV_ITEMS = [
-  { id: 'ai', label: 'AI Helpdesk', icon: Bot, group: 'General College AI' },
-  { id: 'ops', label: 'Campus Ops', icon: Wrench, group: 'Track 1 · Maintenance' },
-  { id: 'grievances', label: 'Grievances', icon: Lock, group: 'Track 2 · Isolated' },
+  { id: 'ai', label: 'Ask AI', icon: Bot, group: 'Home' },
+  { id: 'ops', label: 'Repairs', icon: Wrench, group: 'Campus Fixes' },
+  { id: 'grievances', label: 'Complaints', icon: Lock, group: 'Private' },
   { id: 'matches', label: 'Matches', icon: GitCompareArrows, group: 'Lost & Found' },
-  { id: 'browse', label: 'Lost/Found', icon: LayoutGrid, group: 'Lost & Found' },
-  { id: 'zones', label: 'Zones', icon: MapPin, group: 'Campus Directory' },
+  { id: 'browse', label: 'Lost & Found', icon: LayoutGrid, group: 'Lost & Found' },
+  { id: 'zones', label: 'Locations', icon: MapPin, group: 'Campus Map' },
 ];
 
 export default function Navbar({
@@ -72,11 +72,11 @@ export default function Navbar({
                   Nivarna
                 </span>
                 <span className="hidden rounded-full border border-emerald-400/30 bg-emerald-500/10 px-2 py-0.5 font-mono text-[10px] font-medium uppercase tracking-wider text-emerald-300 sm:inline-flex">
-                  Campus AI
+                  Helpdesk
                 </span>
               </div>
               <p className="hidden text-[10px] text-slate-400 sm:block">
-                College Helpdesk · Ops · Grievances
+                College Helpdesk
               </p>
             </div>
           </button>
@@ -213,7 +213,7 @@ export default function Navbar({
               <div>
                 <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-cyan-300">
                   <UserCog className="h-3.5 w-3.5" />
-                  Switch Governance Role
+                  View As
                 </p>
                 <select
                   value={currentRole.id}
@@ -234,7 +234,7 @@ export default function Navbar({
               <div className="flex items-center justify-between border-t border-white/10 pt-3 text-xs text-slate-400">
                 <span className="flex items-center gap-1.5">
                   <ShieldCheck className="h-4 w-4 text-emerald-400" />
-                  JanaSetu + Nivarna Mode
+                  Nivarna Helpdesk
                 </span>
                 <button
                   type="button"
