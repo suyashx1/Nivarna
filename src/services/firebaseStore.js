@@ -1,9 +1,10 @@
 /**
- * Nivarna — User-Scoped Cloud Firestore + Storage Service
+ * Nivarna — User-Scoped Cloud Firestore + Storage Service + Demo Showcase Store
  *
- * All local fallback caches are isolated by Firebase Auth UID so signed-in users
- * never inherit another user's cached tickets, matched cases, or grievances.
- * Firestore subscriptions also restrain operational and private collections per user/role.
+ * - Authenticated users (`uid` present) persist in UID-namespaced local caches
+ *   and real Cloud Firestore / Storage.
+ * - Guest / showcase mode (`!uid`) uses pre-populated demo data with real photos
+ *   across Lost & Found, Campus Repairs (Track 1), and Confidential Complaints (Track 2).
  */
 
 import {
@@ -20,7 +21,14 @@ import {
 } from 'firebase/firestore';
 import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 import { db, storage, isFirebaseConfigured } from './firebaseClient';
-import { CAMPUS_DIRECTORY } from '../data/campusOpsData';
+import { INITIAL_ITEMS, INITIAL_MATCHED_CASES } from '../data/mockCampusData';
+import {
+  CAMPUS_DIRECTORY,
+  INITIAL_OPS_TICKETS,
+  INITIAL_PREVENTIVE_SCHEDULE,
+  INITIAL_STORES_INVENTORY,
+} from '../data/campusOpsData';
+import { INITIAL_ISOLATED_GRIEVANCES } from '../data/grievanceData';
 
 const TRACK1_OPS_ROLES = new Set([
   'technician',
@@ -31,6 +39,7 @@ const TRACK1_OPS_ROLES = new Set([
 ]);
 
 const LOST_FOUND_STAFF_ROLES = new Set(['technician', 'dept_head', 'principal_dg']);
+const DEMO_STORAGE_KEY = 'nivarna_demo_showcase_v4';
 
 function userKey(prefix, uid) {
   return uid ? `${prefix}_${uid}` : '';
@@ -82,6 +91,53 @@ export function createEmptyOpsState() {
   };
 }
 
+export function createDefaultDemoState() {
+  return {
+    items: [...INITIAL_ITEMS],
+    matchedCases: [...INITIAL_MATCHED_CASES],
+    opsState: {
+      tickets: [...INITIAL_OPS_TICKETS],
+      schedules: [...INITIAL_PREVENTIVE_SCHEDULE],
+      inventory: [...INITIAL_STORES_INVENTORY],
+      assets: flattenCampusAssets(),
+    },
+    grievances: [...INITIAL_ISOLATED_GRIEVANCES],
+  };
+}
+
+export function loadDemoState() {
+  const fresh = createDefaultDemoState();
+  try {
+    if (typeof window === 'undefined' || !window.localStorage) return fresh;
+    const raw = window.localStorage.getItem(DEMO_STORAGE_KEY);
+    if (!raw) return fresh;
+    const parsed = JSON.parse(raw);
+    return {
+      items: Array.isArray(parsed.items) ? parsed.items : fresh.items,
+      matchedCases: Array.isArray(parsed.matchedCases) ? parsed.matchedCases : fresh.matchedCases,
+      opsState: parsed.opsState || fresh.opsState,
+      grievances: Array.isArray(parsed.grievances) ? parsed.grievances : fresh.grievances,
+    };
+  } catch {
+    return fresh;
+  }
+}
+
+export function saveDemoState(state) {
+  try {
+    if (typeof window === 'undefined' || !window.localStorage) return;
+    window.localStorage.setItem(DEMO_STORAGE_KEY, JSON.stringify(state));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+export function resetDemoData() {
+  const fresh = createDefaultDemoState();
+  saveDemoState(fresh);
+  return fresh;
+}
+
 export function loadCampusItems(uid) {
   return readUserStorage('nivarna_items_v3', uid, []);
 }
@@ -129,7 +185,7 @@ export function createCampusItem(payload, reporterUid) {
 
 export function updateCampusItemStatus(itemId, status, items, uid) {
   const next = items.map((item) => (item.id === itemId ? { ...item, status } : item));
-  saveCampusItems(next, uid);
+  if (uid) saveCampusItems(next, uid);
   return next;
 }
 
@@ -142,20 +198,20 @@ function buildAutoKeywords(payload) {
   return Array.from(new Set(combined)).slice(0, 10);
 }
 
-function pickFallbackImage(category) {
+export function pickFallbackImage(category) {
   switch (category) {
     case 'Bottles & Gear':
-      return '/items/blue-bottle.svg';
+      return '/items/blue-bottle-real.jpg';
     case 'Electronics':
-      return '/items/airpods-pro.svg';
+      return '/items/airpods-real.jpg';
     case 'IDs & Keys':
-      return '/items/student-id.svg';
+      return '/items/student-id-real.jpg';
     case 'Bags & Apparel':
-      return '/items/red-backpack.svg';
+      return '/items/red-backpack-real.jpg';
     case 'Study & Eyewear':
-      return '/items/black-glasses.svg';
+      return '/items/black-glasses-real.jpg';
     default:
-      return '/items/blue-bottle.svg';
+      return '/items/blue-bottle-real.jpg';
   }
 }
 
@@ -266,7 +322,6 @@ export function subscribeFirestoreCollections(user, handlers) {
 
   const unsubs = [];
 
-  // Lost & Found items are campus-shared for matching, while write actions are owner/staff restrained
   unsubs.push(
     onSnapshot(
       collection(db, 'lostFoundItems'),
@@ -275,7 +330,6 @@ export function subscribeFirestoreCollections(user, handlers) {
     )
   );
 
-  // Matched cases are restrained to the reporting user unless Lost & Found staff
   const casesQuery = LOST_FOUND_STAFF_ROLES.has(user.role)
     ? collection(db, 'matchedCases')
     : query(collection(db, 'matchedCases'), where('reporterUid', '==', user.uid));
@@ -288,7 +342,6 @@ export function subscribeFirestoreCollections(user, handlers) {
     )
   );
 
-  // Campus Repairs (Track 1) are restrained to reporterUid unless operational staff
   const opsQuery = TRACK1_OPS_ROLES.has(user.role)
     ? collection(db, 'opsTickets')
     : query(collection(db, 'opsTickets'), where('reporterUid', '==', user.uid));
@@ -301,7 +354,6 @@ export function subscribeFirestoreCollections(user, handlers) {
     )
   );
 
-  // Track 2 Grievances: strictly isolated from Track 1 ops staff; students only see their own
   if (user.role === 'grievance_officer' || user.role === 'student_faculty') {
     const gQuery =
       user.role === 'grievance_officer'
@@ -354,41 +406,29 @@ export async function fetchLiveDatabaseSnapshotForAi(
       ? collection(db, 'opsTickets')
       : query(collection(db, 'opsTickets'), where('reporterUid', '==', user.uid));
 
-    const canAccessTrack2 =
-      user.role === 'grievance_officer' || user.role === 'student_faculty';
-    const gQuery = canAccessTrack2
-      ? user.role === 'grievance_officer'
-        ? collection(db, 'isolatedGrievances')
-        : query(collection(db, 'isolatedGrievances'), where('reporterUid', '==', user.uid))
-      : null;
+    const queries = [getDocs(collection(db, 'lostFoundItems')), getDocs(casesQuery), getDocs(opsQuery)];
 
-    const [itemsSnap, casesSnap, opsSnap, gSnap] = await Promise.all([
-      getDocs(collection(db, 'lostFoundItems')).catch(() => null),
-      getDocs(casesQuery).catch(() => null),
-      getDocs(opsQuery).catch(() => null),
-      gQuery ? getDocs(gQuery).catch(() => null) : Promise.resolve(null),
-    ]);
+    if (user.role === 'grievance_officer' || user.role === 'student_faculty') {
+      const gQuery =
+        user.role === 'grievance_officer'
+          ? collection(db, 'isolatedGrievances')
+          : query(collection(db, 'isolatedGrievances'), where('reporterUid', '==', user.uid));
+      queries.push(getDocs(gQuery));
+    }
 
-    const liveItems = itemsSnap
-      ? itemsSnap.docs.map((d) => ({ id: d.id, ...d.data() }))
-      : fallback.items;
-    const liveCases = casesSnap
-      ? casesSnap.docs.map((d) => ({ id: d.id, ...d.data() }))
-      : fallback.matchedCases;
-    const liveOps = opsSnap
-      ? opsSnap.docs.map((d) => ({ id: d.id, ...d.data() }))
-      : fallback.opsTickets;
-    const liveGrievances = canAccessTrack2
-      ? gSnap
-        ? gSnap.docs.map((d) => ({ id: d.id, ...d.data() }))
-        : fallback.grievances
-      : [];
+    const snapshots = await Promise.all(queries);
+    const items = snapshots[0].docs.map((d) => ({ id: d.id, ...d.data() }));
+    const matchedCases = snapshots[1].docs.map((d) => ({ id: d.id, ...d.data() }));
+    const opsTickets = snapshots[2].docs.map((d) => ({ id: d.id, ...d.data() }));
+    const grievances = snapshots[3]
+      ? snapshots[3].docs.map((d) => ({ id: d.id, ...d.data() }))
+      : fallback.grievances || [];
 
     return {
-      items: mergeById(liveItems, fallback.items),
-      matchedCases: mergeById(liveCases, fallback.matchedCases),
-      opsTickets: mergeById(liveOps, fallback.opsTickets),
-      grievances: mergeById(liveGrievances, canAccessTrack2 ? fallback.grievances : []),
+      items: mergeById(items, fallback.items),
+      matchedCases: mergeById(matchedCases, fallback.matchedCases),
+      opsTickets: mergeById(opsTickets, fallback.opsTickets),
+      grievances: mergeById(grievances, fallback.grievances),
     };
   } catch {
     return fallback;

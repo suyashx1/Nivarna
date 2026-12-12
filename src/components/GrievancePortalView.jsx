@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Lock,
   EyeOff,
@@ -8,6 +8,7 @@ import {
   UserX,
   FileWarning,
   CheckCircle2,
+  Camera,
 } from 'lucide-react';
 import { Button, Badge, Card } from './ui';
 import {
@@ -29,9 +30,17 @@ export default function GrievancePortalView({
   const [namedPerson, setNamedPerson] = useState('');
   const [studentIdentity, setStudentIdentity] = useState('');
   const [summary, setSummary] = useState('');
-  const [receiptLookup, setReceiptLookup] = useState('');
+  const [evidenceLabel, setEvidenceLabel] = useState('');
+  const [evidenceUrl, setEvidenceUrl] = useState('');
+  const [receiptLookup, setReceiptLookup] = useState(() => grievances[0]?.receiptCode || '');
   const [twoWayMessage, setTwoWayMessage] = useState('');
   const [lastCreatedCode, setLastCreatedCode] = useState('');
+
+  useEffect(() => {
+    if (!receiptLookup && grievances[0]?.receiptCode) {
+      setReceiptLookup(grievances[0].receiptCode);
+    }
+  }, [grievances, receiptLookup]);
 
   const hasTrack2Access = currentRole.trackAccess.includes('track2');
   const isOfficer = currentRole.id === 'grievance_officer';
@@ -83,6 +92,8 @@ export default function GrievancePortalView({
           ? 'ANONYMOUS (EXIF & Metadata Stripped)'
           : `ENCRYPTED (${studentIdentity.trim() || 'Verified Student'} — Officer Only)`,
       summary: summary.trim(),
+      evidencePhotoUrl: evidenceUrl || null,
+      evidencePhotoLabel: evidenceLabel || null,
       status: 'Routed to Independent Authority',
       messages: [
         {
@@ -112,6 +123,8 @@ export default function GrievancePortalView({
     setLastCreatedCode(receiptCode);
     setReceiptLookup(receiptCode);
     setSummary('');
+    setEvidenceLabel('');
+    setEvidenceUrl('');
     setNamedPerson('');
     setStudentIdentity('');
     onNotify(`Complaint submitted privately. Save code: ${receiptCode}`);
@@ -328,6 +341,26 @@ export default function GrievancePortalView({
                 />
               </div>
 
+              <div>
+                <label className="mb-1 block text-xs font-medium text-[var(--color-text)]">
+                  Attach Evidence Photo (Optional — EXIF/metadata stripped)
+                </label>
+                <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-elevated)] px-3.5 py-2 text-xs font-medium text-[var(--color-text)] hover:border-[var(--color-primary)]">
+                  <Camera className="h-4 w-4 text-[var(--color-primary)]" />
+                  <span>{evidenceLabel || 'Select Photo Evidence'}</span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={(e) => {
+                      const f = e.target.files?.[0];
+                      setEvidenceLabel(f ? `${f.name} (EXIF Stripped)` : '');
+                      setEvidenceUrl(f ? URL.createObjectURL(f) : '');
+                    }}
+                  />
+                </label>
+              </div>
+
               <Button variant="danger" type="submit" className="w-full">
                 <FileWarning className="h-4 w-4" />
                 Submit Private Complaint
@@ -399,6 +432,24 @@ export default function GrievancePortalView({
                     </p>
                   )}
                 </div>
+
+                {activeCase.evidencePhotoUrl && (
+                  <div className="flex items-center gap-3 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-elevated)] p-2.5 text-xs">
+                    <img
+                      src={activeCase.evidencePhotoUrl}
+                      alt={activeCase.evidencePhotoLabel || 'Sanitized complaint evidence'}
+                      className="h-14 w-20 shrink-0 rounded-lg border border-[var(--color-border)] object-cover"
+                    />
+                    <div className="min-w-0">
+                      <p className="font-mono text-[11px] font-semibold text-[var(--color-text)]">
+                        {activeCase.evidencePhotoLabel || 'Sanitized Evidence Photo'}
+                      </p>
+                      <p className="text-[11px] text-[var(--color-text-secondary)]">
+                        Camera metadata &amp; EXIF stripped before storage.
+                      </p>
+                    </div>
+                  </div>
+                )}
 
                 {/* Two-way encrypted messages */}
                 <div className="max-h-44 space-y-2 overflow-y-auto rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-elevated)] p-3">

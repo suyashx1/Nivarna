@@ -13,10 +13,13 @@ import {
   LogIn,
   LogOut,
   UserPlus,
+  UserCog,
+  RotateCcw,
   BadgeCheck,
 } from 'lucide-react';
 import NivarnaLogo from './NivarnaLogo';
 import { ThemeToggle } from './ui/ThemeToggle';
+import { USER_ROLES } from '../data/campusOpsData';
 
 const NAV_ITEMS = [
   { id: 'ai', label: 'Ask AI', icon: Bot, group: 'Home' },
@@ -32,6 +35,8 @@ export default function Navbar({
   onSelectSection,
   onOpenReport,
   currentRole,
+  onChangeDemoRole,
+  onResetDemo,
   authUser,
   onOpenSignIn,
   onOpenSignUp,
@@ -78,11 +83,11 @@ export default function Navbar({
                   Nivarna
                 </span>
                 <span className="hidden rounded-full border border-[var(--color-primary)]/30 bg-[var(--color-primary-soft)] px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-[var(--color-primary)] sm:inline-flex">
-                  {authUser ? currentRole.shortLabel : 'Helpdesk'}
+                  {currentRole.shortLabel}
                 </span>
               </div>
               <p className="hidden text-[10px] text-[var(--color-text-secondary)] sm:block">
-                {authUser ? 'Verified Campus Account' : 'Smart Campus Resolution'}
+                {authUser ? 'Verified Campus Account' : 'Demo Showcase'}
               </p>
             </div>
           </button>
@@ -137,9 +142,27 @@ export default function Navbar({
           })}
         </nav>
 
-        {/* Right: Theme Switcher + Auth + Primary Report Action */}
+        {/* Right: Theme Switcher + Demo Role + Auth + Primary Report Action */}
         <div className="flex shrink-0 items-center gap-2">
           <ThemeToggle compact className="hidden md:inline-flex" />
+
+          {!authUser && onChangeDemoRole && (
+            <div className="hidden items-center gap-1.5 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-elevated)] px-2.5 py-1.5 xl:flex">
+              <UserCog className="h-3.5 w-3.5 text-[var(--color-primary)]" />
+              <select
+                aria-label="Demo role preview"
+                value={currentRole.id}
+                onChange={(e) => onChangeDemoRole(e.target.value)}
+                className="bg-transparent text-xs font-semibold text-[var(--color-text)] focus:outline-none"
+              >
+                {USER_ROLES.map((role) => (
+                  <option key={role.id} value={role.id} className="bg-[var(--color-surface)] text-[var(--color-text)]">
+                    {role.shortLabel}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
 
           {authUser ? (
             <button
@@ -253,12 +276,37 @@ export default function Navbar({
 
                 <div>
                   <p className="text-sm font-semibold text-[var(--color-text)]">
-                    {authUser ? currentRole.label : 'Guest View'}
+                    {currentRole.label}
                   </p>
-                  <p className="mt-1 text-[11px] leading-relaxed text-[var(--color-text-secondary)]">
-                    {authUser
-                      ? currentRole.summary
-                      : 'Sign in with verified Google or email to access repairs, private complaints, and your reports.'}
+                  {!authUser && onChangeDemoRole && (
+                    <div className="mt-2 flex items-center gap-2">
+                      <select
+                        aria-label="Demo role preview in menu"
+                        value={currentRole.id}
+                        onChange={(e) => onChangeDemoRole(e.target.value)}
+                        className="nv-input flex-1 rounded-lg px-2.5 py-1.5 text-xs font-medium"
+                      >
+                        {USER_ROLES.map((role) => (
+                          <option key={role.id} value={role.id}>
+                            View as: {role.label}
+                          </option>
+                        ))}
+                      </select>
+                      {onResetDemo && (
+                        <button
+                          type="button"
+                          onClick={onResetDemo}
+                          title="Reset Demo Data"
+                          className="inline-flex items-center gap-1 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-elevated)] px-2.5 py-1.5 text-[11px] font-semibold text-[var(--color-text-secondary)] hover:text-[var(--color-text)]"
+                        >
+                          <RotateCcw className="h-3 w-3" />
+                          Reset
+                        </button>
+                      )}
+                    </div>
+                  )}
+                  <p className="mt-1.5 text-[11px] leading-relaxed text-[var(--color-text-secondary)]">
+                    {currentRole.summary}
                   </p>
                 </div>
               </div>

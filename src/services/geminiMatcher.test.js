@@ -128,7 +128,7 @@ describe('firebaseStore', () => {
     expect(item.status).toBe('open');
     expect(item.keywords).toContain('green');
     expect(item.keywords).toContain('umbrella');
-    expect(item.image).toBe('/items/red-backpack.svg');
+    expect(item.image).toBe('/items/red-backpack-real.jpg');
   });
 
   it('resolves status across items, matchedCases, opsTickets, and grievances', async () => {

@@ -457,8 +457,16 @@ export default function AiChatHero({
                             className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface-elevated)] p-4"
                           >
                             <div className="flex flex-wrap items-start justify-between gap-2">
-                              <div>
-                                <div className="flex flex-wrap items-center gap-1.5 font-mono text-[11px]">
+                              <div className="flex items-start gap-3">
+                                {ticket.beforePhotoUrl && (
+                                  <img
+                                    src={ticket.beforePhotoUrl}
+                                    alt={ticket.title}
+                                    className="h-14 w-16 shrink-0 rounded-xl border border-[var(--color-border)] object-cover"
+                                  />
+                                )}
+                                <div>
+                                  <div className="flex flex-wrap items-center gap-1.5 font-mono text-[11px]">
                                   <span className="rounded bg-[var(--color-primary-soft)] px-2 py-0.5 text-[var(--color-primary)]">
                                     {ticket.id}
                                   </span>
@@ -486,6 +494,7 @@ export default function AiChatHero({
                                 <p className="mt-1 text-xs text-[var(--color-text-secondary)]">
                                   {ticket.block} · {ticket.floor} · {ticket.room} · Stage: {ticket.stage}
                                 </p>
+                                </div>
                               </div>
 
                               <div className="flex flex-wrap gap-2">

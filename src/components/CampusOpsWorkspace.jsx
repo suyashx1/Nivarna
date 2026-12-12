@@ -41,6 +41,16 @@ const OPS_TABS = [
   { id: 'stores', label: 'Parts Stock', icon: Package },
 ];
 
+function pickRepairPhoto(assetType = '') {
+  const lower = String(assetType).toLowerCase();
+  if (/flush|tap|washbasin|pipe|toilet/.test(lower)) return '/items/plumbing-leak-real.jpg';
+  if (/fan/.test(lower)) return '/items/ceiling-fan-real.jpg';
+  if (/ac|hvac|split/.test(lower)) return '/items/ac-unit-real.jpg';
+  if (/projector/.test(lower)) return '/items/projector-real.jpg';
+  if (/led|power|panel/.test(lower)) return '/items/electrical-panel-real.jpg';
+  return '/items/classroom-desk-real.jpg';
+}
+
 export default function CampusOpsWorkspace({
   currentRole,
   authUser,
@@ -79,6 +89,7 @@ export default function CampusOpsWorkspace({
   const [assetId, setAssetId] = useState(CAMPUS_DIRECTORY[0].floors[0].rooms[0].assets[0].id);
   const [faultDesc, setFaultDesc] = useState('');
   const [faultPhotoName, setFaultPhotoName] = useState('');
+  const [faultPhotoUrl, setFaultPhotoUrl] = useState('');
 
   // Step 1A Preventive Finding state
   const [prvDept, setPrvDept] = useState('Carpentry');
@@ -202,7 +213,9 @@ export default function CampusOpsWorkspace({
       stage: isPathB ? 'Approval Chain' : 'Execution & Live Verification',
       approvalId: isPathB ? null : 'FAST-TRACK',
       beforePhotoLabel: faultPhotoName || `Before_${newId}.jpg`,
+      beforePhotoUrl: faultPhotoUrl || pickRepairPhoto(selectedAssetObj.type),
       afterPhotoLabel: null,
+      afterPhotoUrl: null,
       aiSceneCheck: null,
       register1: isPathB
         ? {
@@ -237,6 +250,7 @@ export default function CampusOpsWorkspace({
     onSyncOpsTicket?.(newTicket, true);
     setFaultDesc('');
     setFaultPhotoName('');
+    setFaultPhotoUrl('');
     onNotify(`${newId} submitted via ${newTicket.path} (${newTicket.primaryDept}).`);
     if (visibleOpsTabs.some((t) => t.id === (isPathB ? 'projects' : 'execution'))) {
       setSubTab(isPathB ? 'projects' : 'execution');
@@ -284,12 +298,14 @@ export default function CampusOpsWorkspace({
 
   const handleLiveCameraProof = (ticketId, file) => {
     const label = file ? `LIVE_CAM_${file.name}` : `LIVE_CAM_${ticketId}_AFTER.jpg`;
+    const previewUrl = file ? URL.createObjectURL(file) : '/items/plumbing-fixed-real.jpg';
     setTickets((prev) =>
       prev.map((t) => {
         if (t.id !== ticketId) return t;
         const updated = {
           ...t,
           afterPhotoLabel: label,
+          afterPhotoUrl: previewUrl,
           aiSceneCheck: 'AI Scene Match Passed (94%) — Structural repair visible, no mismatch flagged.',
         };
         onSyncOpsTicket?.(updated, false);
@@ -556,7 +572,11 @@ export default function CampusOpsWorkspace({
                     type="file"
                     accept="image/*"
                     className="hidden"
-                    onChange={(e) => setFaultPhotoName(e.target.files?.[0]?.name || '')}
+                    onChange={(e) => {
+                      const f = e.target.files?.[0];
+                      setFaultPhotoName(f?.name || '');
+                      setFaultPhotoUrl(f ? URL.createObjectURL(f) : '');
+                    }}
                   />
                 </label>
 
@@ -618,18 +638,27 @@ export default function CampusOpsWorkspace({
                     No repair tickets submitted yet.
                   </p>
                 )}
-                {tickets.slice(0, 3).map((t) => (
+                {tickets.slice(0, 4).map((t) => (
                   <div
                     key={t.id}
-                    className="flex items-center justify-between gap-2 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-elevated)] px-3 py-2.5 text-xs"
+                    className="flex items-center justify-between gap-2.5 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-elevated)] px-3 py-2.5 text-xs"
                   >
-                    <div className="min-w-0">
-                      <p className="truncate font-semibold text-[var(--color-text)]">
-                        {t.id} · {t.title}
-                      </p>
-                      <p className="text-[11px] text-[var(--color-text-secondary)]">
-                        {t.block} · {t.floor} · {t.path}
-                      </p>
+                    <div className="flex min-w-0 items-center gap-2.5">
+                      {t.beforePhotoUrl && (
+                        <img
+                          src={t.beforePhotoUrl}
+                          alt={t.title}
+                          className="h-10 w-10 shrink-0 rounded-lg border border-[var(--color-border)] object-cover"
+                        />
+                      )}
+                      <div className="min-w-0">
+                        <p className="truncate font-semibold text-[var(--color-text)]">
+                          {t.id} · {t.title}
+                        </p>
+                        <p className="text-[11px] text-[var(--color-text-secondary)]">
+                          {t.block} · {t.floor} · {t.path}
+                        </p>
+                      </div>
                     </div>
                     <Badge tone={t.stage === 'Closed' ? 'success' : 'warning'}>
                       {t.affectedCount} +1
@@ -861,21 +890,30 @@ export default function CampusOpsWorkspace({
               return (
                 <Card key={project.id} tone="primary" className="p-5 sm:p-6">
                   <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-[var(--color-border)] pb-4">
-                    <div>
-                      <div className="flex flex-wrap items-center gap-2">
-                        <Badge tone="primary">{project.id}</Badge>
-                        {project.approvalId && (
-                          <Badge tone="success">Official Approval ID {project.approvalId}</Badge>
-                        )}
-                        <Badge tone="warning">{project.stage}</Badge>
+                    <div className="flex flex-wrap items-start gap-3">
+                      {project.beforePhotoUrl && (
+                        <img
+                          src={project.beforePhotoUrl}
+                          alt={project.title}
+                          className="h-20 w-24 shrink-0 rounded-xl border border-[var(--color-border)] object-cover"
+                        />
+                      )}
+                      <div>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <Badge tone="primary">{project.id}</Badge>
+                          {project.approvalId && (
+                            <Badge tone="success">Official Approval ID {project.approvalId}</Badge>
+                          )}
+                          <Badge tone="warning">{project.stage}</Badge>
+                        </div>
+                        <h3 className="mt-2 font-display text-xl font-bold text-[var(--color-text)]">
+                          {project.title}
+                        </h3>
+                        <p className="text-xs text-[var(--color-text-secondary)]">
+                          {project.block} · {project.floor} · {project.room} · Primary: {project.primaryDept}{' '}
+                          {project.supportingDepts.length ? `+ ${project.supportingDepts.join(' + ')}` : ''}
+                        </p>
                       </div>
-                      <h3 className="mt-2 font-display text-xl font-bold text-[var(--color-text)]">
-                        {project.title}
-                      </h3>
-                      <p className="text-xs text-[var(--color-text-secondary)]">
-                        {project.block} · {project.floor} · {project.room} · Primary: {project.primaryDept}{' '}
-                        {project.supportingDepts.length ? `+ ${project.supportingDepts.join(' + ')}` : ''}
-                      </p>
                     </div>
 
                     <div className="text-right">
@@ -1043,22 +1081,36 @@ export default function CampusOpsWorkspace({
             .map((ticket) => (
               <Card key={ticket.id} tone={ticket.stage === 'Closed' ? 'success' : 'primary'} className="p-5">
                 <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <Badge tone="primary">{ticket.id}</Badge>
-                      <Badge tone={ticket.path === 'Path B' ? 'primary' : 'success'}>
-                        {ticket.path} · {ticket.approvalId || 'Authorized'}
-                      </Badge>
-                      <Badge tone={ticket.stage === 'Closed' ? 'success' : 'warning'}>
-                        {ticket.stage}
-                      </Badge>
+                  <div className="flex flex-wrap items-start gap-3">
+                    {ticket.beforePhotoUrl && (
+                      <div className="shrink-0">
+                        <img
+                          src={ticket.beforePhotoUrl}
+                          alt={`Before: ${ticket.title}`}
+                          className="h-20 w-28 rounded-xl border border-[var(--color-border)] object-cover"
+                        />
+                        <p className="mt-1 text-center font-mono text-[10px] text-[var(--color-text-secondary)]">
+                          Before Photo
+                        </p>
+                      </div>
+                    )}
+                    <div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Badge tone="primary">{ticket.id}</Badge>
+                        <Badge tone={ticket.path === 'Path B' ? 'primary' : 'success'}>
+                          {ticket.path} · {ticket.approvalId || 'Authorized'}
+                        </Badge>
+                        <Badge tone={ticket.stage === 'Closed' ? 'success' : 'warning'}>
+                          {ticket.stage}
+                        </Badge>
+                      </div>
+                      <h3 className="mt-2 font-display text-lg font-bold text-[var(--color-text)]">
+                        {ticket.title}
+                      </h3>
+                      <p className="text-xs text-[var(--color-text-secondary)]">
+                        Before photo: {ticket.beforePhotoLabel} · {ticket.block}, {ticket.floor}, {ticket.room}
+                      </p>
                     </div>
-                    <h3 className="mt-2 font-display text-lg font-bold text-[var(--color-text)]">
-                      {ticket.title}
-                    </h3>
-                    <p className="text-xs text-[var(--color-text-secondary)]">
-                      Before photo: {ticket.beforePhotoLabel} · {ticket.block}, {ticket.floor}, {ticket.room}
-                    </p>
                   </div>
                 </div>
 
@@ -1094,6 +1146,13 @@ export default function CampusOpsWorkspace({
 
                     {ticket.afterPhotoLabel && (
                       <div className="mt-3 rounded-lg border border-[var(--color-success)]/35 bg-[var(--color-success-bg)] p-2.5 text-xs text-[var(--color-success)]">
+                        {ticket.afterPhotoUrl && (
+                          <img
+                            src={ticket.afterPhotoUrl}
+                            alt={`After repair: ${ticket.title}`}
+                            className="mb-2 h-28 w-full rounded-lg border border-[var(--color-success)]/30 object-cover"
+                          />
+                        )}
                         <p className="font-mono font-semibold">{ticket.afterPhotoLabel}</p>
                         <p className="mt-0.5 text-[11px]">{ticket.aiSceneCheck}</p>
                       </div>

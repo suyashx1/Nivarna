@@ -1,5 +1,4 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { Lock, LogIn, UserPlus } from 'lucide-react';
 import Navbar from './components/Navbar';
 import AuthPage from './components/AuthPage';
 import AiChatHero from './components/AiChatHero';
@@ -13,6 +12,9 @@ import ItemDetailModal from './components/ItemDetailModal';
 import { USER_ROLES } from './data/campusOpsData';
 import { subscribeToAuth, logoutUser } from './services/firebaseAuth';
 import {
+  loadDemoState,
+  saveDemoState,
+  resetDemoData,
   loadCampusItems,
   saveCampusItems,
   loadMatchedCases,
@@ -39,12 +41,13 @@ export default function App() {
   const [authUser, setAuthUser] = useState(null);
   const [authLoading, setAuthLoading] = useState(true);
   const [authPage, setAuthPage] = useState({ open: false, mode: 'signin' });
+  const [demoRoleId, setDemoRoleId] = useState('student_faculty');
 
   const [activeSection, setActiveSection] = useState('ai');
-  const [items, setItems] = useState([]);
-  const [matchedCases, setMatchedCases] = useState([]);
-  const [opsState, setOpsState] = useState(() => createEmptyOpsState());
-  const [grievances, setGrievances] = useState([]);
+  const [items, setItems] = useState(() => loadDemoState().items);
+  const [matchedCases, setMatchedCases] = useState(() => loadDemoState().matchedCases);
+  const [opsState, setOpsState] = useState(() => loadDemoState().opsState);
+  const [grievances, setGrievances] = useState(() => loadDemoState().grievances);
 
   const [inspectedItem, setInspectedItem] = useState(null);
   const [reportState, setReportState] = useState({ open: false, prefill: null });
@@ -69,20 +72,21 @@ export default function App() {
   const authUid = authUser?.uid || '';
   const isVerified = Boolean(authUser?.emailVerified);
   const isSignedIn = Boolean(authUid && isVerified);
-  const roleId = authUser?.role || 'student_faculty';
+  const roleId = isSignedIn ? authUser?.role || 'student_faculty' : demoRoleId;
 
   const currentRole = useMemo(
     () => USER_ROLES.find((r) => r.id === roleId) || USER_ROLES[0],
     [roleId]
   );
 
-  // Isolate and load user-scoped state whenever authenticated user changes
+  // Load demo showcase when signed out; isolate and subscribe per UID when signed in
   useEffect(() => {
     if (!isSignedIn) {
-      setItems([]);
-      setMatchedCases([]);
-      setOpsState(createEmptyOpsState());
-      setGrievances([]);
+      const demo = loadDemoState();
+      setItems(demo.items);
+      setMatchedCases(demo.matchedCases);
+      setOpsState(demo.opsState);
+      setGrievances(demo.grievances);
       setInspectedItem(null);
       setReportState({ open: false, prefill: null });
       return undefined;
@@ -111,9 +115,12 @@ export default function App() {
   }, [authUid, isSignedIn, isVerified, roleId]);
 
   useEffect(() => {
-    if (!isSignedIn) return;
+    if (!isSignedIn) {
+      saveDemoState({ items, matchedCases, opsState, grievances });
+      return;
+    }
     saveCampusItems(items, authUid);
-  }, [items, authUid, isSignedIn]);
+  }, [items, matchedCases, opsState, grievances, authUid, isSignedIn]);
 
   useEffect(() => {
     if (!isSignedIn) return;
@@ -169,37 +176,53 @@ export default function App() {
     showToast('Signed out securely.');
   };
 
-  const handleCreateItem = (payload) => {
-    if (!isSignedIn) {
-      openSignInPage();
-      return;
+  const handleChangeDemoRole = (nextRoleId) => {
+    if (isSignedIn) return;
+    setDemoRoleId(nextRoleId);
+    const nextRole = USER_ROLES.find((r) => r.id === nextRoleId);
+    if (nextRole) {
+      if (nextRole.defaultSection) {
+        setActiveSection(nextRole.defaultSection);
+      }
+      showToast(`Demo view switched to ${nextRole.label}`);
     }
-    const newItem = createCampusItem(payload, authUid);
+  };
+
+  const handleResetDemo = () => {
+    if (isSignedIn) return;
+    const fresh = resetDemoData();
+    setItems(fresh.items);
+    setMatchedCases(fresh.matchedCases);
+    setOpsState(fresh.opsState);
+    setGrievances(fresh.grievances);
+    showToast('Reset demo items, repairs & complaints to defaults.');
+  };
+
+  const handleCreateItem = (payload) => {
+    const newItem = createCampusItem(payload, isSignedIn ? authUid : 'demo-guest');
     setItems((prev) => [newItem, ...prev]);
-    persistItemToFirestore(newItem, authUid).catch(() => {});
+    if (isSignedIn) {
+      persistItemToFirestore(newItem, authUid).catch(() => {});
+    }
     showToast(`Saved ${newItem.id} (${newItem.type.toUpperCase()})`);
   };
 
   const handleMarkClaimed = (itemId) => {
-    if (!isSignedIn) {
-      openSignInPage();
-      return;
-    }
-    setItems((prev) => updateCampusItemStatus(itemId, 'claimed', prev, authUid));
+    setItems((prev) => updateCampusItemStatus(itemId, 'claimed', prev, isSignedIn ? authUid : ''));
     setInspectedItem((prev) => (prev && prev.id === itemId ? { ...prev, status: 'claimed' } : prev));
-    persistItemStatusToFirestore(itemId, 'claimed').catch(() => {});
+    if (isSignedIn) {
+      persistItemStatusToFirestore(itemId, 'claimed').catch(() => {});
+    }
     showToast(`Item ${itemId} marked as claimed.`);
   };
 
   const handleVerifyCase = (caseId) => {
-    if (!isSignedIn) {
-      openSignInPage();
-      return;
-    }
     setMatchedCases((prev) =>
       prev.map((c) => (c.id === caseId ? { ...c, status: 'Verified & Reunited' } : c))
     );
-    persistMatchedCaseStatusToFirestore(caseId, 'Verified & Reunited').catch(() => {});
+    if (isSignedIn) {
+      persistMatchedCaseStatusToFirestore(caseId, 'Verified & Reunited').catch(() => {});
+    }
     showToast(`${caseId} marked reunited.`);
   };
 
@@ -209,26 +232,19 @@ export default function App() {
   };
 
   const handleOpenReport = (prefill = null) => {
-    if (!isSignedIn) {
-      showToast('Sign in to submit and track your campus report.');
-      openSignInPage();
-      return;
-    }
     setReportState({ open: true, prefill });
   };
 
   const handleUpvoteOpsTicket = (ticketId) => {
-    if (!isSignedIn) {
-      openSignInPage();
-      return;
-    }
     setOpsState((prev) => ({
       ...prev,
       tickets: prev.tickets.map((t) =>
         t.id === ticketId ? { ...t, affectedCount: t.affectedCount + 1 } : t
       ),
     }));
-    incrementOpsTicketInFirestore(ticketId).catch(() => {});
+    if (isSignedIn) {
+      incrementOpsTicketInFirestore(ticketId).catch(() => {});
+    }
     showToast(`+1 added to ${ticketId}`);
   };
 
@@ -258,7 +274,6 @@ export default function App() {
   };
 
   const isStaff = ['technician', 'dept_head', 'principal_dg'].includes(roleId);
-  const requiresAuthSection = !isSignedIn && ['ops', 'grievances', 'matches'].includes(activeSection);
 
   return (
     <div className="relative min-h-screen bg-[var(--color-bg)] text-[var(--color-text)]">
@@ -267,6 +282,8 @@ export default function App() {
         onSelectSection={setActiveSection}
         onOpenReport={() => handleOpenReport(null)}
         currentRole={currentRole}
+        onChangeDemoRole={handleChangeDemoRole}
+        onResetDemo={handleResetDemo}
         authUser={isSignedIn ? authUser : null}
         onOpenSignIn={openSignInPage}
         onOpenSignUp={openSignUpPage}
@@ -275,38 +292,6 @@ export default function App() {
       />
 
       <main className="relative z-10 min-h-[calc(100vh-130px)]">
-        {requiresAuthSection ? (
-          <section className="mx-auto flex max-w-xl flex-col items-center px-4 py-16 text-center">
-            <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl border border-[var(--color-border)] bg-[var(--color-primary-soft)] text-[var(--color-primary)]">
-              <Lock className="h-6 w-6" />
-            </div>
-            <h2 className="font-display text-2xl font-bold text-[var(--color-text)]">
-              Sign in to view your account data
-            </h2>
-            <p className="mt-2 text-sm text-[var(--color-text-secondary)]">
-              Repairs, private complaints, and matched cases are protected per user. Sign in with
-              your verified Google or campus email account to continue.
-            </p>
-            <div className="mt-6 flex flex-wrap justify-center gap-3">
-              <button
-                type="button"
-                onClick={openSignInPage}
-                className="inline-flex items-center gap-2 rounded-xl bg-[var(--color-primary)] px-5 py-2.5 text-sm font-semibold text-[var(--color-on-primary)] transition hover:bg-[var(--color-primary-hover)]"
-              >
-                <LogIn className="h-4 w-4" />
-                Sign In
-              </button>
-              <button
-                type="button"
-                onClick={openSignUpPage}
-                className="inline-flex items-center gap-2 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] px-5 py-2.5 text-sm font-semibold text-[var(--color-text)] transition hover:border-[var(--color-primary)]"
-              >
-                <UserPlus className="h-4 w-4" />
-                Create Account
-              </button>
-            </div>
-          </section>
-        ) : (
           <>
             {activeSection === 'ai' && (
               <AiChatHero
@@ -370,7 +355,6 @@ export default function App() {
               />
             )}
           </>
-        )}
       </main>
 
       <footer className="relative z-10 border-t border-[var(--color-border)] bg-[var(--color-sidebar)] py-4 text-center text-xs text-[var(--color-text-secondary)]">
@@ -396,7 +380,8 @@ export default function App() {
       <ItemDetailModal
         item={inspectedItem}
         canManage={Boolean(
-          inspectedItem && isSignedIn && (inspectedItem.reporterUid === authUid || isStaff)
+          inspectedItem &&
+            (!isSignedIn || inspectedItem.reporterUid === authUid || isStaff)
         )}
         onClose={() => setInspectedItem(null)}
         onMarkClaimed={handleMarkClaimed}
