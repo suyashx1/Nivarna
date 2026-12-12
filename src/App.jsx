@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { useAuth0 } from '@auth0/auth0-react';
 import Navbar from './components/Navbar';
 import AiChatHero from './components/AiChatHero';
 import MatchedCasesView from './components/MatchedCasesView';
@@ -10,11 +11,6 @@ import ReportModal from './components/ReportModal';
 import ItemDetailModal from './components/ItemDetailModal';
 import AuthModal from './components/AuthModal';
 import { USER_ROLES } from './data/campusOpsData';
-import {
-  subscribeToAuth,
-  saveUserRole,
-  logoutUser,
-} from './services/firebaseAuth';
 import {
   loadCampusItems,
   saveCampusItems,
@@ -34,13 +30,84 @@ import {
   persistGrievanceToFirestore,
   updateGrievanceLogsInFirestore,
   subscribeFirestoreCollections,
-  resetDemoData,
 } from './services/firebaseStore';
 
-export default function App() {
+function Auth0Bridge() {
+  const {
+    isAuthenticated,
+    isLoading,
+    user,
+    error,
+    loginWithRedirect,
+    logout,
+  } = useAuth0();
+
+  const rememberRoleAndRedirect = (role, extraParams = {}) => {
+    try {
+      sessionStorage.setItem('nivarna_pending_role', role);
+    } catch {
+      // ignore
+    }
+    return loginWithRedirect({
+      appState: { role },
+      authorizationParams: extraParams,
+    });
+  };
+
+  return (
+    <NivarnaShell
+      auth0Enabled={true}
+      isAuthenticated={isAuthenticated}
+      isAuthLoading={isLoading}
+      authUser={user}
+      authError={error}
+      onSignIn={(role) => rememberRoleAndRedirect(role)}
+      onSignUp={(role) => rememberRoleAndRedirect(role, { screen_hint: 'signup' })}
+      onGoogleSignIn={(role) => rememberRoleAndRedirect(role, { connection: 'google-oauth2' })}
+      onSignOut={() => logout({ logoutParams: { returnTo: window.location.origin } })}
+    />
+  );
+}
+
+export default function App({ auth0Enabled = false }) {
+  if (auth0Enabled) {
+    return <Auth0Bridge />;
+  }
+
+  return (
+    <NivarnaShell
+      auth0Enabled={false}
+      isAuthenticated={false}
+      isAuthLoading={false}
+      authUser={null}
+      authError={null}
+      onSignIn={() => {}}
+      onSignUp={() => {}}
+      onGoogleSignIn={() => {}}
+      onSignOut={() => {}}
+    />
+  );
+}
+
+function NivarnaShell({
+  auth0Enabled,
+  isAuthenticated,
+  isAuthLoading,
+  authUser,
+  authError,
+  onSignIn,
+  onSignUp,
+  onGoogleSignIn,
+  onSignOut,
+}) {
   const [activeSection, setActiveSection] = useState('ai');
-  const [roleId, setRoleId] = useState('student_faculty');
-  const [authUser, setAuthUser] = useState(null);
+  const [roleId, setRoleId] = useState(() => {
+    try {
+      return sessionStorage.getItem('nivarna_pending_role') || 'student_faculty';
+    } catch {
+      return 'student_faculty';
+    }
+  });
   const [authModalOpen, setAuthModalOpen] = useState(false);
 
   const [items, setItems] = useState(() => loadCampusItems());
@@ -61,28 +128,34 @@ export default function App() {
   };
 
   useEffect(() => {
-    const unsub = subscribeToAuth((user) => {
-      setAuthUser(user);
-      if (user?.role) {
-        setRoleId(user.role);
-        const roleObj = USER_ROLES.find((r) => r.id === user.role);
-        if (roleObj?.defaultSection) {
-          setActiveSection(roleObj.defaultSection);
-        }
+    if (!isAuthenticated || !authUser) return;
+    const claimRole =
+      authUser['https://nivarna.app/role'] ||
+      authUser.app_metadata?.role ||
+      sessionStorage.getItem('nivarna_pending_role');
+    if (claimRole && USER_ROLES.some((r) => r.id === claimRole)) {
+      setRoleId(claimRole);
+      const roleObj = USER_ROLES.find((r) => r.id === claimRole);
+      if (roleObj?.defaultSection) {
+        setActiveSection(roleObj.defaultSection);
       }
-    });
-    return unsub;
-  }, []);
+    }
+  }, [isAuthenticated, authUser]);
+
+  const authUid = authUser?.sub || '';
 
   useEffect(() => {
-    if (!authUser?.uid) return undefined;
-    return subscribeFirestoreCollections(authUser, {
-      onItems: (nextItems) => setItems(nextItems),
-      onOpsTickets: (nextTickets) =>
-        setOpsState((prev) => ({ ...prev, tickets: nextTickets })),
-      onGrievances: (nextGrievances) => setGrievances(nextGrievances),
-    });
-  }, [authUser]);
+    if (!authUid) return undefined;
+    return subscribeFirestoreCollections(
+      { uid: authUid, role: roleId },
+      {
+        onItems: (nextItems) => setItems(nextItems),
+        onOpsTickets: (nextTickets) =>
+          setOpsState((prev) => ({ ...prev, tickets: nextTickets })),
+        onGrievances: (nextGrievances) => setGrievances(nextGrievances),
+      }
+    );
+  }, [authUid, roleId]);
 
   useEffect(() => {
     saveCampusItems(items);
@@ -114,45 +187,26 @@ export default function App() {
     [items, matchedCases, opsState.tickets]
   );
 
-  const handleChangeRole = async (nextRoleId) => {
+  const handleChangeRole = (nextRoleId) => {
     setRoleId(nextRoleId);
+    try {
+      sessionStorage.setItem('nivarna_pending_role', nextRoleId);
+    } catch {
+      // ignore
+    }
     const nextRole = USER_ROLES.find((r) => r.id === nextRoleId);
     if (nextRole) {
       if (nextRole.defaultSection) {
         setActiveSection(nextRole.defaultSection);
       }
-      if (authUser?.uid) {
-        await saveUserRole(authUser.uid, nextRoleId).catch(() => {});
-        setAuthUser((prev) => (prev ? { ...prev, role: nextRoleId } : prev));
-      }
       showToast(`Switched to ${nextRole.label} view`);
     }
   };
 
-  const handleAuthSuccess = (user) => {
-    setAuthUser(user);
-    if (user?.role) {
-      setRoleId(user.role);
-      const nextRole = USER_ROLES.find((r) => r.id === user.role);
-      if (nextRole?.defaultSection) {
-        setActiveSection(nextRole.defaultSection);
-      }
-    }
-    showToast(`Signed in as ${user.displayName}`);
-  };
-
-  const handleSignOut = async () => {
-    await logoutUser();
-    setAuthUser(null);
-    setRoleId('student_faculty');
-    setActiveSection('ai');
-    showToast('Signed out.');
-  };
-
   const handleCreateItem = (payload) => {
-    const newItem = createCampusItem(payload, authUser?.uid || 'demo-user');
+    const newItem = createCampusItem(payload, authUid || 'anonymous');
     setItems((prev) => [newItem, ...prev]);
-    persistItemToFirestore(newItem, authUser?.uid).catch(() => {});
+    persistItemToFirestore(newItem, authUid).catch(() => {});
     showToast(`Saved ${newItem.id} (${newItem.type.toUpperCase()})`);
   };
 
@@ -192,7 +246,7 @@ export default function App() {
 
   const handleSyncOpsTicket = (ticket, isNew) => {
     if (isNew) {
-      persistOpsTicketToFirestore(ticket, authUser?.uid).catch(() => {});
+      persistOpsTicketToFirestore(ticket, authUid).catch(() => {});
     } else {
       updateOpsTicketInFirestore(ticket).catch(() => {});
     }
@@ -200,19 +254,10 @@ export default function App() {
 
   const handleSyncGrievance = (grievance, isNew) => {
     if (isNew) {
-      persistGrievanceToFirestore(grievance, authUser?.uid).catch(() => {});
+      persistGrievanceToFirestore(grievance, authUid || 'anonymous').catch(() => {});
     } else {
       updateGrievanceLogsInFirestore(grievance).catch(() => {});
     }
-  };
-
-  const handleResetDemo = () => {
-    const fresh = resetDemoData();
-    setItems(fresh.items);
-    setMatchedCases(fresh.cases);
-    setOpsState(fresh.ops);
-    setGrievances(fresh.grievances);
-    showToast('Demo data restored.');
   };
 
   const updateOpsField = (field) => (updater) => {
@@ -242,71 +287,86 @@ export default function App() {
         activeSection={activeSection}
         onSelectSection={setActiveSection}
         onOpenReport={() => handleOpenReport(null)}
-        onResetDemo={handleResetDemo}
         currentRole={currentRole}
         onChangeRole={handleChangeRole}
         authUser={authUser}
+        isAuthenticated={isAuthenticated}
         onOpenAuth={() => setAuthModalOpen(true)}
-        onSignOut={handleSignOut}
+        onSignUpDirect={() => {
+          if (auth0Enabled) {
+            onSignUp(roleId);
+          } else {
+            setAuthModalOpen(true);
+          }
+        }}
+        onSignOut={onSignOut}
         counts={counts}
       />
 
       <main className="relative z-10 min-h-[calc(100vh-130px)]">
-        {activeSection === 'ai' && (
-          <AiChatHero
-            items={items}
-            opsTickets={opsState.tickets}
-            prefillPrompt={prefillPrompt}
-            onClearPrefill={() => setPrefillPrompt('')}
-            onInspectItem={setInspectedItem}
-            onOpenReportWithPrefill={handleOpenReport}
-            onUpvoteOpsTicket={handleUpvoteOpsTicket}
-            onNavigateSection={setActiveSection}
-          />
-        )}
+        {isAuthLoading ? (
+          <div className="flex min-h-[50vh] items-center justify-center text-sm text-slate-400">
+            Checking Auth0 session...
+          </div>
+        ) : (
+          <>
+            {activeSection === 'ai' && (
+              <AiChatHero
+                items={items}
+                opsTickets={opsState.tickets}
+                prefillPrompt={prefillPrompt}
+                onClearPrefill={() => setPrefillPrompt('')}
+                onInspectItem={setInspectedItem}
+                onOpenReportWithPrefill={handleOpenReport}
+                onUpvoteOpsTicket={handleUpvoteOpsTicket}
+                onNavigateSection={setActiveSection}
+              />
+            )}
 
-        {activeSection === 'matches' && (
-          <MatchedCasesView
-            matchedCases={matchedCases}
-            items={items}
-            onInspectItem={setInspectedItem}
-            onVerifyCase={handleVerifyCase}
-          />
-        )}
+            {activeSection === 'matches' && (
+              <MatchedCasesView
+                matchedCases={matchedCases}
+                items={items}
+                onInspectItem={setInspectedItem}
+                onVerifyCase={handleVerifyCase}
+              />
+            )}
 
-        {activeSection === 'browse' && (
-          <BrowseItemsView items={items} onInspectItem={setInspectedItem} />
-        )}
+            {activeSection === 'browse' && (
+              <BrowseItemsView items={items} onInspectItem={setInspectedItem} />
+            )}
 
-        {activeSection === 'zones' && (
-          <CampusZonesView items={items} onAskAiForZone={handleAskAiForZone} />
-        )}
+            {activeSection === 'zones' && (
+              <CampusZonesView items={items} onAskAiForZone={handleAskAiForZone} />
+            )}
 
-        {activeSection === 'ops' && (
-          <CampusOpsWorkspace
-            currentRole={currentRole}
-            tickets={opsState.tickets}
-            setTickets={updateOpsField('tickets')}
-            schedules={opsState.schedules}
-            setSchedules={updateOpsField('schedules')}
-            inventory={opsState.inventory}
-            setInventory={updateOpsField('inventory')}
-            assetHistory={opsState.assets}
-            setAssetHistory={updateOpsField('assets')}
-            onSyncOpsTicket={handleSyncOpsTicket}
-            onUpvoteOpsTicket={handleUpvoteOpsTicket}
-            onNotify={showToast}
-          />
-        )}
+            {activeSection === 'ops' && (
+              <CampusOpsWorkspace
+                currentRole={currentRole}
+                tickets={opsState.tickets}
+                setTickets={updateOpsField('tickets')}
+                schedules={opsState.schedules}
+                setSchedules={updateOpsField('schedules')}
+                inventory={opsState.inventory}
+                setInventory={updateOpsField('inventory')}
+                assetHistory={opsState.assets}
+                setAssetHistory={updateOpsField('assets')}
+                onSyncOpsTicket={handleSyncOpsTicket}
+                onUpvoteOpsTicket={handleUpvoteOpsTicket}
+                onNotify={showToast}
+              />
+            )}
 
-        {activeSection === 'grievances' && (
-          <GrievancePortalView
-            currentRole={currentRole}
-            grievances={grievances}
-            setGrievances={setGrievances}
-            onSyncGrievance={handleSyncGrievance}
-            onNotify={showToast}
-          />
+            {activeSection === 'grievances' && (
+              <GrievancePortalView
+                currentRole={currentRole}
+                grievances={grievances}
+                setGrievances={setGrievances}
+                onSyncGrievance={handleSyncGrievance}
+                onNotify={showToast}
+              />
+            )}
+          </>
         )}
       </main>
 
@@ -337,7 +397,11 @@ export default function App() {
       <AuthModal
         isOpen={authModalOpen}
         onClose={() => setAuthModalOpen(false)}
-        onAuthSuccess={handleAuthSuccess}
+        auth0Enabled={auth0Enabled}
+        onSignIn={onSignIn}
+        onSignUp={onSignUp}
+        onGoogleSignIn={onGoogleSignIn}
+        authError={authError}
       />
 
       {toast && (

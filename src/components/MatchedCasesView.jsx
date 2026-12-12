@@ -63,6 +63,14 @@ export default function MatchedCasesView({
       </div>
 
       <div className="grid gap-5">
+        {filtered.length === 0 && (
+          <div className="rounded-2xl border border-dashed border-white/15 bg-white/[0.02] p-10 text-center">
+            <p className="text-sm text-slate-300">No matched cases yet.</p>
+            <p className="mt-1 text-xs text-slate-500">
+              Matched Lost &amp; Found pairs appear here once items are reported.
+            </p>
+          </div>
+        )}
         {filtered.map((matchCase) => {
           const lostItem = items.find((i) => i.id === matchCase.lostItemId) || items[0];
           const isReunited = matchCase.status === 'Verified & Reunited';

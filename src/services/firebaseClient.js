@@ -1,5 +1,4 @@
 import { initializeApp, getApps } from 'firebase/app';
-import { getAuth, connectAuthEmulator } from 'firebase/auth';
 import { getFirestore, connectFirestoreEmulator } from 'firebase/firestore';
 import { getStorage, connectStorageEmulator } from 'firebase/storage';
 
@@ -17,13 +16,11 @@ export const isFirebaseConfigured = Boolean(
 );
 
 let app = null;
-let auth = null;
 let db = null;
 let storage = null;
 
 if (isFirebaseConfigured) {
   app = getApps().length ? getApps()[0] : initializeApp(firebaseConfig);
-  auth = getAuth(app);
   db = getFirestore(app);
   storage = getStorage(app);
 
@@ -33,7 +30,6 @@ if (isFirebaseConfigured) {
     window.location.hostname === 'localhost'
   ) {
     try {
-      connectAuthEmulator(auth, 'http://localhost:9099', { disableWarnings: true });
       connectFirestoreEmulator(db, 'localhost', 8080);
       connectStorageEmulator(storage, 'localhost', 9199);
     } catch {
@@ -42,4 +38,4 @@ if (isFirebaseConfigured) {
   }
 }
 
-export { app, auth, db, storage };
+export { app, db, storage };

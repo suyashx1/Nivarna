@@ -57,21 +57,18 @@ cp .env.example .env.local
 npm run dev
 ```
 
-### Connecting Live Firebase (Auth, Firestore & Storage)
+### Connecting Auth0 & Live Firebase
 
-1. Log in to Firebase CLI and select or create your project:
-   ```bash
-   npx -y firebase-tools@latest login
-   npx -y firebase-tools@latest use <YOUR_FIREBASE_PROJECT_ID>
-   ```
-2. In **Firebase Console → Authentication → Sign-in method**, enable **Google**, **Email/Password**, **Phone**, and **Anonymous**, and add `localhost` and `nivarna.vercel.app` under **Authorized domains**.
-3. Deploy the included security rules (`firestore.rules` & `storage.rules`):
-   ```bash
-   npx -y firebase-tools@latest deploy --only firestore,storage
-   ```
-4. Copy your Web App keys into `.env.local` (and **Vercel → Project Settings → Environment Variables**):
-   `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_STORAGE_BUCKET`, `VITE_FIREBASE_MESSAGING_SENDER_ID`, `VITE_FIREBASE_APP_ID`.
-   *(Without env vars, the app gracefully runs in local demo mode without crashing.)*
+1. **Auth0 (Sign-In & Sign-Up):**
+   - Set up an Auth0 SPA application (`auth0 login` then `auth0 qs setup --app --type spa --framework react --build-tool vite --port 5173`, or create an SPA in Auth0 Dashboard).
+   - Add `http://localhost:5173` and `https://nivarna.vercel.app` to **Allowed Callback URLs**, **Allowed Logout URLs**, and **Allowed Web Origins**.
+   - Enable Google / Database / Passwordless (Email/Phone) connections in **Auth0 Dashboard → Authentication**.
+   - Set `VITE_AUTH0_DOMAIN` and `VITE_AUTH0_CLIENT_ID` in `.env` (and **Vercel → Project Settings → Environment Variables**).
+
+2. **Firebase (Firestore & Storage):**
+   - Log in to Firebase CLI (`npx -y firebase-tools@latest login`) and select/create your project (`npx -y firebase-tools@latest use <PROJECT_ID>`).
+   - Deploy rules (`npx -y firebase-tools@latest deploy --only firestore,storage`).
+   - Add `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_STORAGE_BUCKET`, `VITE_FIREBASE_MESSAGING_SENDER_ID`, and `VITE_FIREBASE_APP_ID` to `.env` and Vercel.
 
 | Command | Description |
 | :--- | :--- |

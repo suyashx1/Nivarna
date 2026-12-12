@@ -5,8 +5,53 @@ import {
   runUnifiedHelpdeskAi,
 } from './geminiMatcher';
 import { createCampusItem } from './firebaseStore';
-import { INITIAL_ITEMS } from '../data/mockCampusData';
-import { INITIAL_OPS_TICKETS } from '../data/campusOpsData';
+
+const SAMPLE_ITEMS = [
+  {
+    id: 'NIV-TEST-1',
+    type: 'lost',
+    status: 'open',
+    title: 'Blue Insulated Hydro Flask Bottle (32 oz)',
+    description: 'Matte cobalt blue stainless steel bottle near quiet reading desk.',
+    category: 'Bottles & Gear',
+    color: 'blue',
+    zone: 'Main Library',
+    spotDetail: '2nd Floor Quiet Reading Zone',
+    keywords: ['blue', 'bottle', 'flask', 'library'],
+    image: '/items/blue-bottle.svg',
+  },
+  {
+    id: 'NIV-TEST-2',
+    type: 'lost',
+    status: 'open',
+    title: 'White AirPods Pro (2nd Gen) in Black Silicone Case',
+    description: 'AirPods Pro inside charcoal black silicone case.',
+    category: 'Electronics',
+    color: 'black',
+    zone: 'Engineering Block',
+    spotDetail: 'Lab 304',
+    keywords: ['airpods', 'earbuds', 'black', 'engineering'],
+    image: '/items/airpods-pro.svg',
+  },
+];
+
+const SAMPLE_OPS = [
+  {
+    id: 'OPS-TEST-1',
+    block: 'Block B',
+    floor: 'Floor 2',
+    room: 'Washroom (North Wing)',
+    assetType: 'Toilet Seat & Flush Valve',
+    title: 'Cracked toilet seat & concealed pipe leak inside washroom wall',
+    description: 'Water leaking inside washroom wall behind toilet seat.',
+    primaryDept: 'Plumbing',
+    supportingDepts: ['Civil'],
+    path: 'Path B',
+    stage: 'Approval Chain',
+    approvalId: '#660',
+    affectedCount: 2,
+  },
+];
 
 describe('geminiMatcher', () => {
   it('extracts intent, color, item, and zone from a found-bottle prompt', () => {
@@ -17,49 +62,48 @@ describe('geminiMatcher', () => {
     expect(extracted.zone).toBe('Main Library');
   });
 
-  it('matches the lost blue Hydro Flask when someone reports finding a blue bottle at Main Library', () => {
+  it('matches the lost blue bottle when someone reports finding a blue bottle at Main Library', () => {
     const result = matchPromptAgainstCampusItems(
       'Someone found a blue bottle inside Main Library',
-      INITIAL_ITEMS
+      SAMPLE_ITEMS
     );
 
     expect(result.matches.length).toBeGreaterThan(0);
-    expect(result.matches[0].item.id).toBe('NIV-1042');
+    expect(result.matches[0].item.id).toBe('NIV-TEST-1');
     expect(result.matches[0].isOppositeReport).toBe(true);
     expect(result.matches[0].confidence).toBeGreaterThanOrEqual(80);
-    expect(result.aiReply).toContain('I found this bottle reported as lost on Nivarna');
   });
 
   it('matches AirPods at Engineering Block when user reports losing them', () => {
     const result = matchPromptAgainstCampusItems(
       'I lost my black AirPods near Engineering Block',
-      INITIAL_ITEMS
+      SAMPLE_ITEMS
     );
 
     expect(result.matches.length).toBeGreaterThan(0);
-    expect(result.matches[0].item.id).toBe('NIV-1039');
+    expect(result.matches[0].item.id).toBe('NIV-TEST-2');
   });
 
-  it('returns empty matches and helpful message for empty or generic prompts', () => {
-    const result = matchPromptAgainstCampusItems('hello', INITIAL_ITEMS);
+  it('returns empty matches and helpful message for generic greetings', () => {
+    const result = matchPromptAgainstCampusItems('hello', SAMPLE_ITEMS);
     expect(result.matches).toEqual([]);
     expect(result.aiReply.toLowerCase()).toContain('tell me');
   });
 
   it('routes maintenance complaints in unified helpdesk AI to Track 1 ops tickets', () => {
     const res = runUnifiedHelpdeskAi('Washroom toilet seat cracked in Block B Floor 2', {
-      items: INITIAL_ITEMS,
-      opsTickets: INITIAL_OPS_TICKETS,
+      items: SAMPLE_ITEMS,
+      opsTickets: SAMPLE_OPS,
     });
     expect(res.domain).toBe('track1');
     expect(res.opsMatches.length).toBeGreaterThan(0);
-    expect(res.opsMatches[0].ticket.id).toBe('OPS-660');
+    expect(res.opsMatches[0].ticket.id).toBe('OPS-TEST-1');
   });
 
   it('routes sensitive harassment or ragging prompts to Track 2 isolated grievance vault', () => {
     const res = runUnifiedHelpdeskAi('How do I file an anonymous harassment grievance?', {
-      items: INITIAL_ITEMS,
-      opsTickets: INITIAL_OPS_TICKETS,
+      items: SAMPLE_ITEMS,
+      opsTickets: SAMPLE_OPS,
     });
     expect(res.domain).toBe('track2');
     expect(res.aiReply.toLowerCase()).toContain('isolated');

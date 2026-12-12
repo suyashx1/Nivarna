@@ -1,10 +1,9 @@
 /**
- * Nivarna — Unified Firebase Firestore + Storage Service (with Local Fallback)
+ * Nivarna — Cloud Firestore + Storage Service (LocalStorage Persistence Fallback)
  *
- * When VITE_FIREBASE_* env vars are set, reads/writes live Cloud Firestore
- * collections and uploads photos to Firebase Storage.
- * When unconfigured, falls back cleanly to localStorage so the app works
- * immediately without crashing.
+ * Zero pre-filled fake reports or demo data. All lists start empty until
+ * real users create Lost & Found reports, Campus Fixes, Stores Inventory,
+ * or Confidential Grievances.
  */
 
 import {
@@ -20,19 +19,12 @@ import {
 } from 'firebase/firestore';
 import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 import { db, storage, isFirebaseConfigured } from './firebaseClient';
-import { INITIAL_ITEMS, INITIAL_MATCHED_CASES } from '../data/mockCampusData';
-import {
-  CAMPUS_DIRECTORY,
-  INITIAL_OPS_TICKETS,
-  INITIAL_PREVENTIVE_SCHEDULE,
-  INITIAL_STORES_INVENTORY,
-} from '../data/campusOpsData';
-import { INITIAL_ISOLATED_GRIEVANCES } from '../data/grievanceData';
+import { CAMPUS_DIRECTORY } from '../data/campusOpsData';
 
-const ITEMS_KEY = 'nivarna_demo_items_v1';
-const CASES_KEY = 'nivarna_demo_cases_v1';
-const OPS_KEY = 'nivarna_campus_ops_v1';
-const GRIEVANCE_ISOLATED_KEY = 'nivarna_grievances_isolated_v1';
+const ITEMS_KEY = 'nivarna_items_v2';
+const CASES_KEY = 'nivarna_cases_v2';
+const OPS_KEY = 'nivarna_campus_ops_v2';
+const GRIEVANCE_ISOLATED_KEY = 'nivarna_grievances_isolated_v2';
 
 function readStorage(key, fallback) {
   try {
@@ -53,7 +45,7 @@ function writeStorage(key, value) {
   }
 }
 
-function flattenInitialAssets() {
+function flattenCampusAssets() {
   const list = [];
   for (const b of CAMPUS_DIRECTORY) {
     for (const f of b.floors) {
@@ -68,7 +60,7 @@ function flattenInitialAssets() {
 }
 
 export function loadCampusItems() {
-  return readStorage(ITEMS_KEY, INITIAL_ITEMS);
+  return readStorage(ITEMS_KEY, []);
 }
 
 export function saveCampusItems(items) {
@@ -76,7 +68,7 @@ export function saveCampusItems(items) {
 }
 
 export function loadMatchedCases() {
-  return readStorage(CASES_KEY, INITIAL_MATCHED_CASES);
+  return readStorage(CASES_KEY, []);
 }
 
 export function saveMatchedCases(cases) {
@@ -85,10 +77,10 @@ export function saveMatchedCases(cases) {
 
 export function loadCampusOpsState() {
   return readStorage(OPS_KEY, {
-    tickets: INITIAL_OPS_TICKETS,
-    schedules: INITIAL_PREVENTIVE_SCHEDULE,
-    inventory: INITIAL_STORES_INVENTORY,
-    assets: flattenInitialAssets(),
+    tickets: [],
+    schedules: [],
+    inventory: [],
+    assets: flattenCampusAssets(),
   });
 }
 
@@ -97,14 +89,14 @@ export function saveCampusOpsState(state) {
 }
 
 export function loadIsolatedGrievances() {
-  return readStorage(GRIEVANCE_ISOLATED_KEY, INITIAL_ISOLATED_GRIEVANCES);
+  return readStorage(GRIEVANCE_ISOLATED_KEY, []);
 }
 
 export function saveIsolatedGrievances(grievances) {
   writeStorage(GRIEVANCE_ISOLATED_KEY, grievances);
 }
 
-export function createCampusItem(payload, reporterUid = 'demo-user') {
+export function createCampusItem(payload, reporterUid = 'anonymous') {
   return {
     id: `NIV-${Math.floor(1050 + Math.random() * 8900)}`,
     status: 'open',
@@ -162,13 +154,12 @@ export async function uploadCampusImage(file, folderPath) {
 
 export async function persistItemToFirestore(item, uid) {
   if (!isFirebaseConfigured || !db || !uid) return;
-  const payload = {
+  await setDoc(doc(db, 'lostFoundItems', item.id), {
     ...item,
     reporterUid: uid,
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
-  };
-  await setDoc(doc(db, 'lostFoundItems', item.id), payload);
+  });
 }
 
 export async function persistItemStatusToFirestore(itemId, status) {
@@ -242,9 +233,7 @@ export function subscribeFirestoreCollections(user, handlers) {
   unsubs.push(
     onSnapshot(
       collection(db, 'lostFoundItems'),
-      (snap) => {
-        if (!snap.empty) handlers.onItems(snap.docs.map((d) => ({ id: d.id, ...d.data() })));
-      },
+      (snap) => handlers.onItems(snap.docs.map((d) => ({ id: d.id, ...d.data() }))),
       () => {}
     )
   );
@@ -252,9 +241,7 @@ export function subscribeFirestoreCollections(user, handlers) {
   unsubs.push(
     onSnapshot(
       collection(db, 'opsTickets'),
-      (snap) => {
-        if (!snap.empty) handlers.onOpsTickets(snap.docs.map((d) => ({ id: d.id, ...d.data() })));
-      },
+      (snap) => handlers.onOpsTickets(snap.docs.map((d) => ({ id: d.id, ...d.data() }))),
       () => {}
     )
   );
@@ -268,11 +255,7 @@ export function subscribeFirestoreCollections(user, handlers) {
     unsubs.push(
       onSnapshot(
         gQuery,
-        (snap) => {
-          if (!snap.empty) {
-            handlers.onGrievances(snap.docs.map((d) => ({ id: d.id, ...d.data() })));
-          }
-        },
+        (snap) => handlers.onGrievances(snap.docs.map((d) => ({ id: d.id, ...d.data() }))),
         () => {}
       )
     );
@@ -280,25 +263,5 @@ export function subscribeFirestoreCollections(user, handlers) {
 
   return () => {
     unsubs.forEach((fn) => fn());
-  };
-}
-
-export function resetDemoData() {
-  const ops = {
-    tickets: INITIAL_OPS_TICKETS,
-    schedules: INITIAL_PREVENTIVE_SCHEDULE,
-    inventory: INITIAL_STORES_INVENTORY,
-    assets: flattenInitialAssets(),
-  };
-  saveCampusItems(INITIAL_ITEMS);
-  saveMatchedCases(INITIAL_MATCHED_CASES);
-  saveCampusOpsState(ops);
-  saveIsolatedGrievances(INITIAL_ISOLATED_GRIEVANCES);
-
-  return {
-    items: INITIAL_ITEMS,
-    cases: INITIAL_MATCHED_CASES,
-    ops,
-    grievances: INITIAL_ISOLATED_GRIEVANCES,
   };
 }

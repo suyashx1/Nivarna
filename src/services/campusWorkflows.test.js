@@ -6,19 +6,38 @@ import {
   determineExecutionFork,
   advanceApprovalStage,
 } from './campusOpsEngine';
-import { INITIAL_OPS_TICKETS, USER_ROLES } from '../data/campusOpsData';
+import { USER_ROLES } from '../data/campusOpsData';
 import { generateReceiptCode16, resolveCoiRouting } from './grievanceEngine';
+
+const SAMPLE_TICKETS = [
+  {
+    id: 'OPS-100',
+    block: 'Block B',
+    floor: 'Floor 2',
+    room: 'Washroom (North Wing)',
+    path: 'Path B',
+    stage: 'Approval Chain',
+    approvalId: null,
+    approvals: [
+      { stage: 'Department Head', roleKey: 'dept_head', status: 'Pending', actor: 'Awaiting', timestamp: '', remarks: '' },
+      { stage: 'Budget / Accounts', roleKey: 'budget_investigation', status: 'Waiting', actor: '—', timestamp: '', remarks: '' },
+      { stage: 'Investigation / Verification', roleKey: 'budget_investigation', status: 'Waiting', actor: '—', timestamp: '', remarks: '' },
+      { stage: 'Principal', roleKey: 'principal_dg', status: 'Waiting', actor: '—', timestamp: '', remarks: '' },
+      { stage: 'Director General (DG)', roleKey: 'principal_dg', status: 'Waiting', actor: '—', timestamp: '', remarks: '' },
+    ],
+  },
+];
 
 describe('campusOpsEngine (Track 1)', () => {
   it('detects existing open ticket in exact Block -> Floor -> Room for +1 duplicate prevention', () => {
     const dup = findDuplicateOpenTicket(
-      INITIAL_OPS_TICKETS,
+      SAMPLE_TICKETS,
       'Block B',
       'Floor 2',
       'Washroom (North Wing)'
     );
     expect(dup).toBeDefined();
-    expect(dup.id).toBe('OPS-660');
+    expect(dup.id).toBe('OPS-100');
   });
 
   it('proposes multi-department Path B triage when false ceiling fan is reported', () => {
@@ -51,8 +70,8 @@ describe('campusOpsEngine (Track 1)', () => {
   });
 
   it('advances 5-stage approval chain sequentially and issues Approval ID on DG sign-off', () => {
-    let ticket = INITIAL_OPS_TICKETS.find((t) => t.id === 'OPS-661');
-    for (let i = 0; i < 4; i += 1) {
+    let ticket = SAMPLE_TICKETS[0];
+    for (let i = 0; i < 5; i += 1) {
       ticket = advanceApprovalStage(ticket, { decision: 'Approved', actor: 'Reviewer' });
     }
     expect(ticket.approvalId).toMatch(/^#\d+$/);

@@ -30,7 +30,7 @@ export default function GrievancePortalView({
   const [namedPerson, setNamedPerson] = useState('');
   const [studentIdentity, setStudentIdentity] = useState('');
   const [summary, setSummary] = useState('');
-  const [receiptLookup, setReceiptLookup] = useState('NVR2-8K4M-7PXQ-38VL');
+  const [receiptLookup, setReceiptLookup] = useState('');
   const [twoWayMessage, setTwoWayMessage] = useState('');
   const [lastCreatedCode, setLastCreatedCode] = useState('');
 
@@ -185,6 +185,11 @@ export default function GrievancePortalView({
               Click a complaint to inspect protected details and reply.
             </p>
             <div className="mt-4 space-y-2.5">
+              {grievances.length === 0 && (
+                <div className="rounded-xl border border-dashed border-white/15 p-6 text-center text-xs text-slate-400">
+                  No private complaints submitted yet.
+                </div>
+              )}
               {grievances.map((g) => (
                 <button
                   key={g.id}

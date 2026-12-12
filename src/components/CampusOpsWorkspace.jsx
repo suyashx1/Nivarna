@@ -813,6 +813,14 @@ export default function CampusOpsWorkspace({
       {/* TAB 3-4: Two-Register Planning & 5-Stage Approval Chain */}
       {subTab === 'projects' && (
         <div className="space-y-6">
+          {tickets.filter((t) => t.path === 'Path B').length === 0 && (
+            <Card className="p-8 text-center">
+              <p className="text-sm text-slate-300">No project approvals waiting right now.</p>
+              <p className="mt-1 text-xs text-slate-500">
+                Multi-department or purchase-required faults will appear here.
+              </p>
+            </Card>
+          )}
           {tickets
             .filter((t) => t.path === 'Path B')
             .map((project) => {
@@ -973,6 +981,19 @@ export default function CampusOpsWorkspace({
       {/* TAB 5-6: Execution, Live-Camera Proof & Lifecycle Confirmation */}
       {subTab === 'execution' && (
         <div className="space-y-4">
+          {tickets.filter(
+            (t) =>
+              t.stage === 'Execution & Live Verification' ||
+              t.stage === 'Closed' ||
+              t.stage === 'Reopened (Escalated)'
+          ).length === 0 && (
+            <Card className="p-8 text-center">
+              <p className="text-sm text-slate-300">No repairs awaiting verification yet.</p>
+              <p className="mt-1 text-xs text-slate-500">
+                Approved or fast-track repairs will appear here for live camera proof and closure.
+              </p>
+            </Card>
+          )}
           {tickets
             .filter((t) => t.stage === 'Execution & Live Verification' || t.stage === 'Closed' || t.stage === 'Reopened (Escalated)')
             .map((ticket) => (
@@ -1023,13 +1044,6 @@ export default function CampusOpsWorkspace({
                           onChange={(e) => handleLiveCameraProof(ticket.id, e.target.files?.[0])}
                         />
                       </label>
-                      <Button
-                        size="sm"
-                        variant="secondary"
-                        onClick={() => handleLiveCameraProof(ticket.id, null)}
-                      >
-                        Simulate Live Snap
-                      </Button>
                     </div>
 
                     {ticket.afterPhotoLabel && (
@@ -1093,29 +1107,37 @@ export default function CampusOpsWorkspace({
 
       {/* TAB: Stores & Bulk Inventory */}
       {subTab === 'stores' && (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {inventory.map((item) => (
-            <Card key={item.id} className="p-4">
-              <div className="flex items-start justify-between gap-2">
-                <Badge tone="indigo">{item.department}</Badge>
-                <Badge
-                  tone={
-                    item.status === 'In Stock'
-                      ? 'success'
-                      : item.status === 'Low Stock'
-                        ? 'warning'
-                        : 'danger'
-                  }
-                >
-                  {item.status}
-                </Badge>
-              </div>
-              <h4 className="mt-2.5 font-display text-sm font-bold text-white">{item.name}</h4>
-              <p className="mt-1 font-mono text-xs text-slate-400">
-                Available: {item.stock} {item.unit} · Unit Cost: ₹{item.unitCostINR.toLocaleString('en-IN')}
-              </p>
+        <div className="space-y-4">
+          {inventory.length === 0 ? (
+            <Card className="p-8 text-center">
+              <p className="text-sm text-slate-300">No spare parts added to Stores inventory yet.</p>
             </Card>
-          ))}
+          ) : (
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {inventory.map((item) => (
+                <Card key={item.id} className="p-4">
+                  <div className="flex items-start justify-between gap-2">
+                    <Badge tone="indigo">{item.department}</Badge>
+                    <Badge
+                      tone={
+                        item.status === 'In Stock'
+                          ? 'success'
+                          : item.status === 'Low Stock'
+                            ? 'warning'
+                            : 'danger'
+                      }
+                    >
+                      {item.status}
+                    </Badge>
+                  </div>
+                  <h4 className="mt-2.5 font-display text-sm font-bold text-white">{item.name}</h4>
+                  <p className="mt-1 font-mono text-xs text-slate-400">
+                    Available: {item.stock} {item.unit} · Unit Cost: ₹{item.unitCostINR.toLocaleString('en-IN')}
+                  </p>
+                </Card>
+              ))}
+            </div>
+          )}
         </div>
       )}
     </section>
