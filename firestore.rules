@@ -1,0 +1,738 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Note: This prototype security ruleset documents the expected
+    // Firestore schema for the Nivarna College Helpdesk project.
+    // Delete is denied across all collections to preserve audit integrity.
+    //
+    // Collection: users
+    // Document ID: {uid} (Firebase Auth UID)
+    // Note: Stores non-PII role metadata only (no email/phone/address).
+    // Fields:
+    //   - uid: string (required, immutable, must equal {uid})
+    //   - role: string (required, enum: student_faculty | technician | dept_head |
+    //           stores_manager | budget_investigation | principal_dg | grievance_officer)
+    //   - displayName: string (optional, 1..100 chars)
+    //   - department: string (optional, 1..60 chars)
+    //   - createdAt: timestamp (optional, immutable)
+    //   - updatedAt: timestamp (optional)
+    //
+    // Collection: lostFoundItems
+    // Document ID: {itemId}
+    // Fields:
+    //   - id: string (optional, 1..40 chars)
+    //   - type: string (required, immutable, enum: lost | found)
+    //   - status: string (required, enum: open | claimed)
+    //   - title: string (required, 1..200 chars)
+    //   - description: string (required, 1..2000 chars)
+    //   - category: string (required, 1..60 chars)
+    //   - color: string (optional, 0..40 chars)
+    //   - zone: string (required, 1..80 chars)
+    //   - spotDetail: string (optional, 0..200 chars)
+    //   - keywords: list (optional, max 20 items)
+    //   - image: string (optional, 0..2048 chars)
+    //   - reportedAt: string (optional, 0..60 chars)
+    //   - timestamp: number or timestamp (optional, immutable)
+    //   - reporterUid: string (required, immutable, must equal request.auth.uid on create)
+    //   - reporterName: string (optional, 0..100 chars)
+    //   - reporterRole: string (optional, 0..80 chars)
+    //   - contactHint: string (optional, 0..200 chars)
+    //   - createdAt: timestamp (optional, immutable)
+    //   - updatedAt: timestamp (optional)
+    //
+    // Collection: matchedCases
+    // Document ID: {caseId}
+    // Fields:
+    //   - id: string (optional, 1..40 chars)
+    //   - title: string (required, 1..200 chars)
+    //   - status: string (required, enum: Ready for Verification | Pending Owner Reply | Verified & Reunited)
+    //   - confidence: number (optional, 0..100)
+    //   - matchedKeywords: list (optional, max 20 items)
+    //   - lostItemId: string (optional, immutable, 1..60 chars)
+    //   - foundItemId: string (optional, immutable, 1..60 chars)
+    //   - foundSummary: map (optional, keys: title, zone, reportedBy, time, note)
+    //   - reporterUid: string (required, immutable, must equal request.auth.uid on create)
+    //   - createdAt: timestamp (optional, immutable)
+    //   - updatedAt: timestamp (optional)
+    //
+    // Collection: opsTickets
+    // Document ID: {ticketId}
+    // Fields:
+    //   - id: string (optional, 1..40 chars)
+    //   - source: string (required, immutable, 1..60 chars)
+    //   - block: string (required, immutable, 1..80 chars)
+    //   - floor: string (required, immutable, 1..60 chars)
+    //   - room: string (required, immutable, 1..120 chars)
+    //   - assetId: string (required, immutable, 1..60 chars)
+    //   - assetType: string (required, immutable, 1..120 chars)
+    //   - repairCountAtReport: number (optional, immutable, 0..10000)
+    //   - title: string (required, immutable, 1..200 chars)
+    //   - description: string (required, immutable, 1..3000 chars)
+    //   - reporter: string (optional, immutable, 0..100 chars)
+    //   - reporterUid: string (required, immutable, must equal request.auth.uid on create)
+    //   - affectedCount: int (required, == 1 on create, >= 1 and <= 100000)
+    //   - urgency: string (required, enum: Immediate | Scheduled)
+    //   - primaryDept: string (required, enum: Electrical | Plumbing | Civil | Carpentry | IT & AV)
+    //   - supportingDepts: list (required, max 5 items)
+    //   - path: string (required, enum: Path A | Path B)
+    //   - stage: string (required, enum: Approval Chain | Execution & Live Verification | Closed | Rejected | Reopened (Escalated))
+    //   - approvalId: string or null (optional, 0..40 chars)
+    //   - beforePhotoLabel: string or null (optional, immutable, 0..256 chars)
+    //   - afterPhotoLabel: string or null (optional, 0..256 chars)
+    //   - aiSceneCheck: string or null (optional, 0..500 chars)
+    //   - register1: map or null (optional)
+    //   - register2: map or null (optional)
+    //   - approvals: list (required, max 10 items)
+    //   - createdAt: timestamp or string (optional, immutable)
+    //   - updatedAt: timestamp (optional)
+    //
+    // Collection: preventiveSchedules
+    // Document ID: {schedId}
+    // Fields:
+    //   - id: string (optional, 1..40 chars)
+    //   - department: string (required, enum: Electrical | Plumbing | Civil | Carpentry | IT & AV)
+    //   - cadence: string (required, 1..80 chars)
+    //   - nextDue: string (required, 1..80 chars)
+    //   - targetArea: string (required, 1..160 chars)
+    //   - marketNote: string (optional, 0..300 chars)
+    //   - urgency: string (required, enum: Immediate | Scheduled)
+    //   - finding: string (required, 1..1000 chars)
+    //   - bulkItem: string (optional, 0..160 chars)
+    //   - bulkQty: number (optional, 0..100000)
+    //   - status: string (required, 1..60 chars)
+    //   - createdAt: timestamp (optional, immutable)
+    //   - updatedAt: timestamp (optional)
+    //
+    // Collection: storesInventory
+    // Document ID: {itemId}
+    // Fields:
+    //   - id: string (optional, 1..40 chars)
+    //   - name: string (required, 1..160 chars)
+    //   - department: string (required, enum: Electrical | Plumbing | Civil | Carpentry | IT & AV)
+    //   - stock: number (required, 0..1000000)
+    //   - unit: string (required, 1..30 chars)
+    //   - unitCostINR: number (required, 0..10000000)
+    //   - status: string (required, enum: In Stock | Low Stock | Out of Stock)
+    //   - updatedAt: timestamp (optional)
+    //
+    // Collection: campusAssets
+    // Document ID: {assetId}
+    // Fields:
+    //   - id: string (optional, 1..40 chars)
+    //   - type: string (required, 1..120 chars)
+    //   - block: string (optional, 0..80 chars)
+    //   - floor: string (optional, 0..60 chars)
+    //   - room: string (optional, 0..120 chars)
+    //   - repairCount: number (required, 0..10000)
+    //   - totalSpendINR: number (required, 0..100000000)
+    //   - updatedAt: timestamp (optional)
+    //
+    // Collection: isolatedGrievances (Track 2 — Strictly Isolated)
+    // Document ID: {grievanceId}
+    // Fields:
+    //   - id: string (optional, 1..40 chars)
+    //   - reporterUid: string (required, immutable, must equal request.auth.uid on create)
+    //   - mode: string (required, immutable, enum: True Anonymous | Confidential (Protected ID))
+    //   - receiptCode: string (required, immutable, XXXX-XXXX-XXXX-XXXX)
+    //   - category: string (required, immutable, 1..100 chars)
+    //   - framework: string (required, immutable, enum: UGC 2023 SGRC / Ombudsperson | POSH 2015 ICC | Anti-Ragging Act)
+    //   - clockRemainingDays: number (required, 0..365)
+    //   - namedPerson: string (optional, immutable, 0..120 chars)
+    //   - coiRouting: map (required, keys: excludedAuthorities, assignedAuthority, coiVerified)
+    //   - protectedIdentity: string (required, immutable, 1..200 chars)
+    //   - summary: string (required, immutable, 1..4000 chars)
+    //   - status: string (required, 1..80 chars)
+    //   - messages: list (required, max 200 items, append-only)
+    //   - auditLog: list (required, max 200 items, append-only)
+    //   - createdAt: timestamp (optional, immutable)
+    //   - updatedAt: timestamp (optional)
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isNonAnonymous() {
+      return isAuthenticated() &&
+             (!('firebase' in request.auth.token) ||
+              !('sign_in_provider' in request.auth.token.firebase) ||
+              request.auth.token.firebase.sign_in_provider != 'anonymous');
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isDocReporter() {
+      return isAuthenticated() && resource.data.reporterUid == request.auth.uid;
+    }
+
+    function reporterUidUnchanged() {
+      return request.resource.data.reporterUid == request.auth.uid;
+    }
+
+    function uidNotModified() {
+      return request.resource.data.uid == resource.data.uid;
+    }
+
+    function hasRequiredFields(data, fields) {
+      return data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(data, fields) {
+      return data.keys().hasOnly(fields);
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function validStringValue(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidOptionalStringValue(data, field, minLen, maxLen) {
+      return !(field in data) ||
+             (data[field] is string &&
+              data[field].size() >= minLen &&
+              data[field].size() <= maxLen);
+    }
+
+    function isValidOptionalNullableString(data, field, minLen, maxLen) {
+      return !(field in data) ||
+             data[field] == null ||
+             (data[field] is string &&
+              data[field].size() >= minLen &&
+              data[field].size() <= maxLen);
+    }
+
+    function isValidOptionalTimestamp(data, field) {
+      return !(field in data) || data[field] is timestamp;
+    }
+
+    function isValidList(list, maxSize) {
+      return list is list && list.size() <= maxSize;
+    }
+
+    function isValidNumberInRange(val, minVal, maxVal) {
+      return val is number && val >= minVal && val <= maxVal;
+    }
+
+    function isValidImageRef(val) {
+      return val is string &&
+             val.size() <= 2048 &&
+             (val.matches("^https://.*") ||
+              val.matches("^http://.*") ||
+              val.matches("^/items/.*"));
+    }
+
+    // ===============================================================
+    // Authority & Role Helpers
+    // ===============================================================
+
+    function validRoles() {
+      return [
+        'student_faculty',
+        'technician',
+        'dept_head',
+        'stores_manager',
+        'budget_investigation',
+        'principal_dg',
+        'grievance_officer'
+      ];
+    }
+
+    function track1OpsRoles() {
+      return [
+        'technician',
+        'dept_head',
+        'stores_manager',
+        'budget_investigation',
+        'principal_dg'
+      ];
+    }
+
+    // Trusted claim takes precedence; falls back to non-self-escalatable user doc.
+    function getUserRole() {
+      return ('role' in request.auth.token && request.auth.token.role is string)
+        ? request.auth.token.role
+        : (exists(/databases/$(database)/documents/users/$(request.auth.uid))
+            ? get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role
+            : 'student_faculty');
+    }
+
+    function hasClaimAdminRole() {
+      return isNonAnonymous() &&
+             'role' in request.auth.token &&
+             request.auth.token.role == 'principal_dg';
+    }
+
+    function hasAnyRole(roles) {
+      return isNonAnonymous() && (getUserRole() in roles);
+    }
+
+    function isTrack1Ops() {
+      return hasAnyRole(track1OpsRoles());
+    }
+
+    function isLostFoundStaff() {
+      return hasAnyRole(['dept_head', 'technician', 'principal_dg']);
+    }
+
+    function isGrievanceOfficer() {
+      return hasAnyRole(['grievance_officer']) && !isTrack1Ops();
+    }
+
+    function validDepartment(dept) {
+      return dept in ['Electrical', 'Plumbing', 'Civil', 'Carpentry', 'IT & AV'];
+    }
+
+    // ===============================================================
+    // Domain Validators (Called in BOTH create and update)
+    // ===============================================================
+
+    function isValidUser(data, uid) {
+      return hasRequiredFields(data, ['uid', 'role']) &&
+             hasOnlyAllowedFields(data, ['uid', 'role', 'displayName', 'department', 'createdAt', 'updatedAt']) &&
+             data.uid is string && data.uid == uid &&
+             data.role is string && data.role in validRoles() &&
+             isValidOptionalStringValue(data, 'displayName', 1, 100) &&
+             isValidOptionalStringValue(data, 'department', 1, 60) &&
+             isValidOptionalTimestamp(data, 'createdAt') &&
+             isValidOptionalTimestamp(data, 'updatedAt');
+    }
+
+    function isValidLostFoundItem(data) {
+      return hasRequiredFields(data, ['type', 'status', 'title', 'description', 'category', 'zone', 'reporterUid']) &&
+             hasOnlyAllowedFields(data, [
+               'id', 'type', 'status', 'title', 'description', 'category',
+               'color', 'zone', 'spotDetail', 'keywords', 'image',
+               'reportedAt', 'timestamp', 'reporterUid', 'reporterName',
+               'reporterRole', 'contactHint', 'createdAt', 'updatedAt'
+             ]) &&
+             isValidOptionalStringValue(data, 'id', 1, 40) &&
+             data.type in ['lost', 'found'] &&
+             data.status in ['open', 'claimed'] &&
+             validStringValue(data.title, 1, 200) &&
+             validStringValue(data.description, 1, 2000) &&
+             validStringValue(data.category, 1, 60) &&
+             isValidOptionalStringValue(data, 'color', 0, 40) &&
+             validStringValue(data.zone, 1, 80) &&
+             isValidOptionalStringValue(data, 'spotDetail', 0, 200) &&
+             (!('keywords' in data) || isValidList(data.keywords, 20)) &&
+             (!('image' in data) || data.image == null || data.image == '' || isValidImageRef(data.image)) &&
+             isValidOptionalStringValue(data, 'reportedAt', 0, 60) &&
+             (!('timestamp' in data) || data.timestamp is timestamp || isValidNumberInRange(data.timestamp, 0, 9999999999999)) &&
+             validStringValue(data.reporterUid, 1, 128) &&
+             isValidOptionalStringValue(data, 'reporterName', 0, 100) &&
+             isValidOptionalStringValue(data, 'reporterRole', 0, 80) &&
+             isValidOptionalStringValue(data, 'contactHint', 0, 200) &&
+             isValidOptionalTimestamp(data, 'createdAt') &&
+             isValidOptionalTimestamp(data, 'updatedAt');
+    }
+
+    function isValidFoundSummary(summary) {
+      return summary is map &&
+             hasOnlyAllowedFields(summary, ['title', 'zone', 'reportedBy', 'time', 'note']) &&
+             isValidOptionalStringValue(summary, 'title', 1, 200) &&
+             isValidOptionalStringValue(summary, 'zone', 1, 80) &&
+             isValidOptionalStringValue(summary, 'reportedBy', 1, 100) &&
+             isValidOptionalStringValue(summary, 'time', 1, 60) &&
+             isValidOptionalStringValue(summary, 'note', 0, 1000);
+    }
+
+    function isValidMatchedCase(data) {
+      return hasRequiredFields(data, ['title', 'status', 'reporterUid']) &&
+             hasOnlyAllowedFields(data, [
+               'id', 'title', 'status', 'confidence', 'matchedKeywords',
+               'lostItemId', 'foundItemId', 'foundSummary', 'reporterUid',
+               'createdAt', 'updatedAt'
+             ]) &&
+             isValidOptionalStringValue(data, 'id', 1, 40) &&
+             validStringValue(data.title, 1, 200) &&
+             data.status in ['Ready for Verification', 'Pending Owner Reply', 'Verified & Reunited'] &&
+             (!('confidence' in data) || isValidNumberInRange(data.confidence, 0, 100)) &&
+             (!('matchedKeywords' in data) || isValidList(data.matchedKeywords, 20)) &&
+             isValidOptionalStringValue(data, 'lostItemId', 1, 60) &&
+             isValidOptionalStringValue(data, 'foundItemId', 1, 60) &&
+             (!('foundSummary' in data) || data.foundSummary == null || isValidFoundSummary(data.foundSummary)) &&
+             validStringValue(data.reporterUid, 1, 128) &&
+             isValidOptionalTimestamp(data, 'createdAt') &&
+             isValidOptionalTimestamp(data, 'updatedAt');
+    }
+
+    function isValidRegister1(reg) {
+      return reg == null ||
+             (reg is map &&
+              hasOnlyAllowedFields(reg, [
+                'scopeSummary', 'departments', 'externalLabour',
+                'demolitionRequired', 'disposalRequired', 'timelineType'
+              ]) &&
+              isValidOptionalStringValue(reg, 'scopeSummary', 1, 2000) &&
+              (!('departments' in reg) || isValidList(reg.departments, 10)) &&
+              (!('externalLabour' in reg) || reg.externalLabour is bool) &&
+              (!('demolitionRequired' in reg) || reg.demolitionRequired is bool) &&
+              (!('disposalRequired' in reg) || reg.disposalRequired is bool) &&
+              isValidOptionalStringValue(reg, 'timelineType', 1, 80));
+    }
+
+    function isValidRegister2(reg) {
+      return reg == null ||
+             (reg is map &&
+              hasOnlyAllowedFields(reg, ['storesItems', 'purchaseItems', 'totalCostINR']) &&
+              (!('storesItems' in reg) || isValidList(reg.storesItems, 50)) &&
+              (!('purchaseItems' in reg) || isValidList(reg.purchaseItems, 50)) &&
+              (!('totalCostINR' in reg) || isValidNumberInRange(reg.totalCostINR, 0, 100000000)));
+    }
+
+    function isValidOpsTicket(data) {
+      return hasRequiredFields(data, [
+               'source', 'block', 'floor', 'room', 'assetId', 'assetType',
+               'title', 'description', 'reporterUid', 'affectedCount',
+               'urgency', 'primaryDept', 'supportingDepts', 'path', 'stage', 'approvals'
+             ]) &&
+             hasOnlyAllowedFields(data, [
+               'id', 'source', 'block', 'floor', 'room', 'assetId', 'assetType',
+               'repairCountAtReport', 'title', 'description', 'reporter', 'reporterUid',
+               'affectedCount', 'urgency', 'primaryDept', 'supportingDepts',
+               'path', 'stage', 'approvalId', 'beforePhotoLabel', 'afterPhotoLabel',
+               'aiSceneCheck', 'register1', 'register2', 'approvals',
+               'createdAt', 'updatedAt'
+             ]) &&
+             isValidOptionalStringValue(data, 'id', 1, 40) &&
+             validStringValue(data.source, 1, 60) &&
+             validStringValue(data.block, 1, 80) &&
+             validStringValue(data.floor, 1, 60) &&
+             validStringValue(data.room, 1, 120) &&
+             validStringValue(data.assetId, 1, 60) &&
+             validStringValue(data.assetType, 1, 120) &&
+             (!('repairCountAtReport' in data) || isValidNumberInRange(data.repairCountAtReport, 0, 10000)) &&
+             validStringValue(data.title, 1, 200) &&
+             validStringValue(data.description, 1, 3000) &&
+             isValidOptionalStringValue(data, 'reporter', 0, 100) &&
+             validStringValue(data.reporterUid, 1, 128) &&
+             data.affectedCount is int && data.affectedCount >= 1 && data.affectedCount <= 100000 &&
+             data.urgency in ['Immediate', 'Scheduled'] &&
+             validDepartment(data.primaryDept) &&
+             isValidList(data.supportingDepts, 5) &&
+             data.path in ['Path A', 'Path B'] &&
+             data.stage in [
+               'Approval Chain',
+               'Execution & Live Verification',
+               'Closed',
+               'Rejected',
+               'Reopened (Escalated)'
+             ] &&
+             isValidOptionalNullableString(data, 'approvalId', 0, 40) &&
+             isValidOptionalNullableString(data, 'beforePhotoLabel', 0, 256) &&
+             isValidOptionalNullableString(data, 'afterPhotoLabel', 0, 256) &&
+             isValidOptionalNullableString(data, 'aiSceneCheck', 0, 500) &&
+             (!('register1' in data) || isValidRegister1(data.register1)) &&
+             (!('register2' in data) || isValidRegister2(data.register2)) &&
+             isValidList(data.approvals, 10) &&
+             (!('createdAt' in data) || data.createdAt is timestamp || validStringValue(data.createdAt, 1, 60)) &&
+             isValidOptionalTimestamp(data, 'updatedAt');
+    }
+
+    function isValidOpsCounterIncrement() {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['affectedCount', 'updatedAt']) &&
+             resource.data.stage != 'Closed' &&
+             request.resource.data.affectedCount is int &&
+             resource.data.affectedCount is int &&
+             request.resource.data.affectedCount == resource.data.affectedCount + 1;
+    }
+
+    function isValidOpsStageTransition() {
+      // Closure requires live-camera After proof label
+      return request.resource.data.stage != 'Closed' ||
+             (request.resource.data.afterPhotoLabel is string &&
+              request.resource.data.afterPhotoLabel.size() > 0);
+    }
+
+    function isValidPreventiveSchedule(data) {
+      return hasRequiredFields(data, ['department', 'cadence', 'nextDue', 'targetArea', 'urgency', 'finding', 'status']) &&
+             hasOnlyAllowedFields(data, [
+               'id', 'department', 'cadence', 'nextDue', 'targetArea',
+               'marketNote', 'urgency', 'finding', 'bulkItem', 'bulkQty',
+               'status', 'createdAt', 'updatedAt'
+             ]) &&
+             isValidOptionalStringValue(data, 'id', 1, 40) &&
+             validDepartment(data.department) &&
+             validStringValue(data.cadence, 1, 80) &&
+             validStringValue(data.nextDue, 1, 80) &&
+             validStringValue(data.targetArea, 1, 160) &&
+             isValidOptionalStringValue(data, 'marketNote', 0, 300) &&
+             data.urgency in ['Immediate', 'Scheduled'] &&
+             validStringValue(data.finding, 1, 1000) &&
+             isValidOptionalStringValue(data, 'bulkItem', 0, 160) &&
+             (!('bulkQty' in data) || isValidNumberInRange(data.bulkQty, 0, 100000)) &&
+             validStringValue(data.status, 1, 60) &&
+             isValidOptionalTimestamp(data, 'createdAt') &&
+             isValidOptionalTimestamp(data, 'updatedAt');
+    }
+
+    function isValidStoresInventoryItem(data) {
+      return hasRequiredFields(data, ['name', 'department', 'stock', 'unit', 'unitCostINR', 'status']) &&
+             hasOnlyAllowedFields(data, ['id', 'name', 'department', 'stock', 'unit', 'unitCostINR', 'status', 'updatedAt']) &&
+             isValidOptionalStringValue(data, 'id', 1, 40) &&
+             validStringValue(data.name, 1, 160) &&
+             validDepartment(data.department) &&
+             isValidNumberInRange(data.stock, 0, 1000000) &&
+             validStringValue(data.unit, 1, 30) &&
+             isValidNumberInRange(data.unitCostINR, 0, 10000000) &&
+             data.status in ['In Stock', 'Low Stock', 'Out of Stock'] &&
+             isValidOptionalTimestamp(data, 'updatedAt');
+    }
+
+    function isValidCampusAsset(data) {
+      return hasRequiredFields(data, ['type', 'repairCount', 'totalSpendINR']) &&
+             hasOnlyAllowedFields(data, ['id', 'type', 'block', 'floor', 'room', 'repairCount', 'totalSpendINR', 'updatedAt']) &&
+             isValidOptionalStringValue(data, 'id', 1, 40) &&
+             validStringValue(data.type, 1, 120) &&
+             isValidOptionalStringValue(data, 'block', 0, 80) &&
+             isValidOptionalStringValue(data, 'floor', 0, 60) &&
+             isValidOptionalStringValue(data, 'room', 0, 120) &&
+             isValidNumberInRange(data.repairCount, 0, 10000) &&
+             isValidNumberInRange(data.totalSpendINR, 0, 100000000) &&
+             isValidOptionalTimestamp(data, 'updatedAt');
+    }
+
+    function isValidCoiRouting(coi) {
+      return coi is map &&
+             hasRequiredFields(coi, ['excludedAuthorities', 'assignedAuthority', 'coiVerified']) &&
+             hasOnlyAllowedFields(coi, ['excludedAuthorities', 'assignedAuthority', 'coiVerified']) &&
+             isValidList(coi.excludedAuthorities, 20) &&
+             validStringValue(coi.assignedAuthority, 1, 160) &&
+             coi.coiVerified is bool;
+    }
+
+    function isValidIsolatedGrievance(data) {
+      return hasRequiredFields(data, [
+               'reporterUid', 'mode', 'receiptCode', 'category', 'framework',
+               'clockRemainingDays', 'coiRouting', 'protectedIdentity',
+               'summary', 'status', 'messages', 'auditLog'
+             ]) &&
+             hasOnlyAllowedFields(data, [
+               'id', 'reporterUid', 'mode', 'receiptCode', 'category', 'framework',
+               'clockRemainingDays', 'namedPerson', 'coiRouting', 'protectedIdentity',
+               'summary', 'status', 'messages', 'auditLog', 'createdAt', 'updatedAt'
+             ]) &&
+             isValidOptionalStringValue(data, 'id', 1, 40) &&
+             validStringValue(data.reporterUid, 1, 128) &&
+             data.mode in ['True Anonymous', 'Confidential (Protected ID)'] &&
+             data.receiptCode is string &&
+             data.receiptCode.matches("^[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$") &&
+             validStringValue(data.category, 1, 100) &&
+             data.framework in ['UGC 2023 SGRC / Ombudsperson', 'POSH 2015 ICC', 'Anti-Ragging Act'] &&
+             isValidNumberInRange(data.clockRemainingDays, 0, 365) &&
+             isValidOptionalStringValue(data, 'namedPerson', 0, 120) &&
+             isValidCoiRouting(data.coiRouting) &&
+             validStringValue(data.protectedIdentity, 1, 200) &&
+             validStringValue(data.summary, 1, 4000) &&
+             validStringValue(data.status, 1, 80) &&
+             isValidList(data.messages, 200) &&
+             isValidList(data.auditLog, 200) &&
+             isValidOptionalTimestamp(data, 'createdAt') &&
+             isValidOptionalTimestamp(data, 'updatedAt');
+    }
+
+    function isAppendOnlyGrievanceLogs() {
+      return request.resource.data.messages.size() >= resource.data.messages.size() &&
+             request.resource.data.auditLog.size() >= resource.data.auditLog.size();
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    // 1. User Role Profiles (non-PII role metadata)
+    match /users/{uid} {
+      allow read: if isOwner(uid) || hasAnyRole(['grievance_officer', 'principal_dg']);
+
+      // Prevent self-escalation: self-created profiles must start as student_faculty.
+      allow create: if isAuthenticated() &&
+                       isValidUser(request.resource.data, uid) &&
+                       ((isOwner(uid) && request.resource.data.role == 'student_faculty') ||
+                        hasClaimAdminRole());
+
+      // Prevent self-escalation on update: users cannot modify their own role or uid.
+      allow update: if isAuthenticated() &&
+                       isValidUser(request.resource.data, uid) &&
+                       uidNotModified() &&
+                       areImmutableFieldsUnchanged(['uid', 'createdAt']) &&
+                       ((isOwner(uid) && request.resource.data.role == resource.data.role) ||
+                        hasClaimAdminRole());
+
+      allow delete: if false;
+    }
+
+    // 2A. Lost & Found Items
+    match /lostFoundItems/{itemId} {
+      allow read: if isAuthenticated();
+
+      allow create: if isAuthenticated() &&
+                       isValidLostFoundItem(request.resource.data) &&
+                       reporterUidUnchanged() &&
+                       request.resource.data.status == 'open';
+
+      allow update: if isAuthenticated() &&
+                       isValidLostFoundItem(request.resource.data) &&
+                       areImmutableFieldsUnchanged(['id', 'type', 'reporterUid', 'timestamp', 'createdAt']) &&
+                       (
+                         (isLostFoundStaff() &&
+                          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt'])) ||
+                         (isDocReporter() &&
+                          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'description', 'spotDetail', 'contactHint', 'updatedAt']))
+                       );
+
+      allow delete: if false;
+    }
+
+    // 2B. AI Matched Lost & Found Cases
+    match /matchedCases/{caseId} {
+      allow read: if isAuthenticated();
+
+      allow create: if isAuthenticated() &&
+                       isValidMatchedCase(request.resource.data) &&
+                       reporterUidUnchanged();
+
+      allow update: if isAuthenticated() &&
+                       isValidMatchedCase(request.resource.data) &&
+                       areImmutableFieldsUnchanged(['id', 'reporterUid', 'lostItemId', 'foundItemId', 'createdAt']) &&
+                       (isDocReporter() || isLostFoundStaff()) &&
+                       request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt']);
+
+      allow delete: if false;
+    }
+
+    // 3. Track 1 Operations Tickets
+    match /opsTickets/{ticketId} {
+      // Authenticated read supports pre-submission duplicate detection
+      allow read: if isAuthenticated();
+
+      allow create: if isAuthenticated() &&
+                       isValidOpsTicket(request.resource.data) &&
+                       reporterUidUnchanged() &&
+                       request.resource.data.affectedCount == 1 &&
+                       (
+                         !('approvalId' in request.resource.data) ||
+                         request.resource.data.approvalId == null ||
+                         (request.resource.data.path == 'Path A' && request.resource.data.approvalId == 'FAST-TRACK')
+                       );
+
+      allow update: if isAuthenticated() &&
+                       isValidOpsTicket(request.resource.data) &&
+                       areImmutableFieldsUnchanged([
+                         'id', 'source', 'block', 'floor', 'room', 'assetId',
+                         'assetType', 'repairCountAtReport', 'title', 'description',
+                         'reporter', 'reporterUid', 'beforePhotoLabel', 'createdAt'
+                       ]) &&
+                       (
+                         isValidOpsCounterIncrement() ||
+                         (isTrack1Ops() &&
+                          areImmutableFieldsUnchanged(['affectedCount']) &&
+                          isValidOpsStageTransition() &&
+                          request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+                            'stage', 'approvals', 'approvalId', 'afterPhotoLabel',
+                            'aiSceneCheck', 'register1', 'register2', 'path',
+                            'urgency', 'primaryDept', 'supportingDepts', 'updatedAt'
+                          ]))
+                       );
+
+      allow delete: if false;
+    }
+
+    // 4A. Preventive Maintenance Schedules (Track 1 Ops write-only)
+    match /preventiveSchedules/{schedId} {
+      allow read: if isAuthenticated();
+
+      allow create: if isTrack1Ops() &&
+                       isValidPreventiveSchedule(request.resource.data);
+
+      allow update: if isTrack1Ops() &&
+                       isValidPreventiveSchedule(request.resource.data) &&
+                       areImmutableFieldsUnchanged(['id', 'createdAt']);
+
+      allow delete: if false;
+    }
+
+    // 4B. Stores Inventory (Track 1 Ops write-only)
+    match /storesInventory/{itemId} {
+      allow read: if isAuthenticated();
+
+      allow create: if isTrack1Ops() &&
+                       isValidStoresInventoryItem(request.resource.data);
+
+      allow update: if isTrack1Ops() &&
+                       isValidStoresInventoryItem(request.resource.data) &&
+                       areImmutableFieldsUnchanged(['id']);
+
+      allow delete: if false;
+    }
+
+    // 4C. Campus Assets Lifecycle Ledger (Track 1 Ops write-only)
+    match /campusAssets/{assetId} {
+      allow read: if isAuthenticated();
+
+      allow create: if isTrack1Ops() &&
+                       isValidCampusAsset(request.resource.data);
+
+      allow update: if isTrack1Ops() &&
+                       isValidCampusAsset(request.resource.data) &&
+                       areImmutableFieldsUnchanged(['id']);
+
+      allow delete: if false;
+    }
+
+    // 5. Track 2 — Strictly Isolated Grievances
+    // NEVER accessible to Track 1 operational roles.
+    match /isolatedGrievances/{grievanceId} {
+      allow read: if isAuthenticated() &&
+                     !isTrack1Ops() &&
+                     (isGrievanceOfficer() || isDocReporter());
+
+      // Any authenticated user (including Anonymous auth) can file a grievance.
+      allow create: if isAuthenticated() &&
+                       isValidIsolatedGrievance(request.resource.data) &&
+                       reporterUidUnchanged();
+
+      allow update: if isAuthenticated() &&
+                       !isTrack1Ops() &&
+                       isValidIsolatedGrievance(request.resource.data) &&
+                       areImmutableFieldsUnchanged([
+                         'id', 'reporterUid', 'mode', 'receiptCode', 'category',
+                         'framework', 'namedPerson', 'protectedIdentity', 'summary', 'createdAt'
+                       ]) &&
+                       isAppendOnlyGrievanceLogs() &&
+                       (
+                         (isGrievanceOfficer() &&
+                          request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+                            'status', 'coiRouting', 'clockRemainingDays',
+                            'messages', 'auditLog', 'updatedAt'
+                          ])) ||
+                         (isDocReporter() &&
+                          request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+                            'messages', 'auditLog', 'updatedAt'
+                          ]))
+                       );
+
+      allow delete: if false;
+    }
+
+    // Default Deny Fallback
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

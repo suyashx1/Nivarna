@@ -13,6 +13,8 @@ import {
   Wrench,
   Lock,
   UserCog,
+  LogIn,
+  LogOut,
 } from 'lucide-react';
 import { USER_ROLES } from '../data/campusOpsData';
 
@@ -32,9 +34,16 @@ export default function Navbar({
   onResetDemo,
   currentRole,
   onChangeRole,
+  authUser,
+  onOpenAuth,
+  onSignOut,
   counts,
 }) {
   const [drawerOpen, setDrawerOpen] = useState(false);
+
+  const visibleNavItems = NAV_ITEMS.filter(
+    (item) => !currentRole.allowedSections || currentRole.allowedSections.includes(item.id)
+  );
 
   const handleNavigate = (sectionId) => {
     onSelectSection(sectionId);
@@ -58,7 +67,7 @@ export default function Navbar({
 
           <button
             type="button"
-            onClick={() => handleNavigate('ai')}
+            onClick={() => handleNavigate(currentRole.defaultSection || 'ai')}
             className="group flex shrink-0 items-center gap-2 text-left"
           >
             <div className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-cyan-400 via-indigo-500 to-emerald-400 p-[1px] shadow-lg shadow-cyan-500/20">
@@ -76,18 +85,18 @@ export default function Navbar({
                 </span>
               </div>
               <p className="hidden text-[10px] text-slate-400 sm:block">
-                College Helpdesk
+                {currentRole.shortLabel} View
               </p>
             </div>
           </button>
         </div>
 
-        {/* Center: Top Notch Section Bar (Desktop) */}
+        {/* Center: Role-Filtered Top Notch Section Bar */}
         <nav
           aria-label="Primary sections"
           className="hidden items-center gap-1 rounded-2xl border border-white/10 bg-white/[0.04] p-1 shadow-inner shadow-black/40 lg:flex"
         >
-          {NAV_ITEMS.map(({ id, label, icon: Icon }) => {
+          {visibleNavItems.map(({ id, label, icon: Icon }) => {
             const isActive = activeSection === id;
             const badge =
               id === 'matches'
@@ -135,12 +144,12 @@ export default function Navbar({
           })}
         </nav>
 
-        {/* Right: Role Switcher + Report CTA */}
+        {/* Right: Role Switcher + Sign In / Account + Report */}
         <div className="flex shrink-0 items-center gap-2">
           <div className="hidden items-center gap-1.5 rounded-xl border border-white/10 bg-white/5 px-2.5 py-1.5 xl:flex">
             <UserCog className="h-3.5 w-3.5 text-cyan-300" />
             <select
-              aria-label="Active governance role"
+              aria-label="Active role"
               value={currentRole.id}
               onChange={(e) => onChangeRole(e.target.value)}
               className="bg-transparent text-xs font-medium text-slate-200 focus:outline-none"
@@ -152,6 +161,27 @@ export default function Navbar({
               ))}
             </select>
           </div>
+
+          {authUser ? (
+            <button
+              type="button"
+              onClick={onSignOut}
+              title={`Signed in as ${authUser.displayName} (${authUser.provider}) — Click to sign out`}
+              className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-emerald-400/35 bg-emerald-500/10 px-2.5 py-2 text-xs font-medium text-emerald-200 hover:bg-emerald-500/20"
+            >
+              <span className="max-w-[90px] truncate">{authUser.displayName}</span>
+              <LogOut className="h-3.5 w-3.5" />
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={onOpenAuth}
+              className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-xs font-semibold text-slate-200 hover:border-cyan-400/40 hover:text-cyan-200"
+            >
+              <LogIn className="h-3.5 w-3.5 text-cyan-300" />
+              <span>Sign In</span>
+            </button>
+          )}
 
           <button
             type="button"
@@ -165,12 +195,12 @@ export default function Navbar({
         </div>
       </div>
 
-      {/* Responsive Burger Drawer (Accessible Everywhere) */}
+      {/* Responsive Burger Drawer */}
       {drawerOpen && (
         <div className="border-t border-white/10 bg-[#080D1B]/95 px-4 pb-5 pt-4 backdrop-blur-2xl">
           <div className="mx-auto grid max-w-7xl gap-4 lg:grid-cols-[1.5fr_1fr]">
             <div className="grid gap-1.5 sm:grid-cols-2">
-              {NAV_ITEMS.map(({ id, label, icon: Icon, group }) => {
+              {visibleNavItems.map(({ id, label, icon: Icon, group }) => {
                 const isActive = activeSection === id;
                 const badge =
                   id === 'matches'
@@ -234,7 +264,7 @@ export default function Navbar({
               <div className="flex items-center justify-between border-t border-white/10 pt-3 text-xs text-slate-400">
                 <span className="flex items-center gap-1.5">
                   <ShieldCheck className="h-4 w-4 text-emerald-400" />
-                  Nivarna Helpdesk
+                  {authUser ? `${authUser.displayName}` : 'Not signed in'}
                 </span>
                 <button
                   type="button"

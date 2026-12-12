@@ -21,6 +21,7 @@ export default function GrievancePortalView({
   currentRole,
   grievances,
   setGrievances,
+  onSyncGrievance,
   onNotify,
 }) {
   const [mode, setMode] = useState('True Anonymous');
@@ -108,12 +109,13 @@ export default function GrievancePortalView({
     };
 
     setGrievances((prev) => [record, ...prev]);
+    onSyncGrievance?.(record, true);
     setLastCreatedCode(receiptCode);
     setReceiptLookup(receiptCode);
     setSummary('');
     setNamedPerson('');
     setStudentIdentity('');
-    onNotify(`Track 2 grievance filed securely. 16-char receipt: ${receiptCode}`);
+    onNotify(`Complaint submitted privately. Save code: ${receiptCode}`);
   };
 
   const activeCase = grievances.find(
@@ -126,29 +128,30 @@ export default function GrievancePortalView({
     const now = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
     setGrievances((prev) =>
-      prev.map((g) =>
-        g.id === activeCase.id
-          ? {
-              ...g,
-              messages: [
-                ...g.messages,
-                {
-                  sender: isOfficer ? 'Independent Grievance Officer' : 'Reporter (Encrypted Channel)',
-                  time: `Today, ${now}`,
-                  text: twoWayMessage.trim(),
-                },
-              ],
-              auditLog: [
-                ...g.auditLog,
-                {
-                  timestamp: `Today, ${now}`,
-                  actor: isOfficer ? currentRole.shortLabel : 'Receipt Holder',
-                  action: 'Encrypted two-way message appended (privacy-safe alert sent)',
-                },
-              ],
-            }
-          : g
-      )
+      prev.map((g) => {
+        if (g.id !== activeCase.id) return g;
+        const updated = {
+          ...g,
+          messages: [
+            ...g.messages,
+            {
+              sender: isOfficer ? 'Independent Grievance Officer' : 'Reporter (Encrypted Channel)',
+              time: `Today, ${now}`,
+              text: twoWayMessage.trim(),
+            },
+          ],
+          auditLog: [
+            ...g.auditLog,
+            {
+              timestamp: `Today, ${now}`,
+              actor: isOfficer ? currentRole.shortLabel : 'Receipt Holder',
+              action: 'Encrypted two-way message appended (privacy-safe alert sent)',
+            },
+          ],
+        };
+        onSyncGrievance?.(updated, false);
+        return updated;
+      })
     );
     setTwoWayMessage('');
     onNotify('Encrypted message sent (zero sensitive details in email/SMS notifications).');
@@ -172,8 +175,41 @@ export default function GrievancePortalView({
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2">
-        {/* Left: Dual Reporting Form */}
-        <Card tone="rose" className="p-5 sm:p-6">
+        {/* Left: Officer Inbox (for Grievance Officer) OR File Complaint (for Students) */}
+        {isOfficer ? (
+          <Card tone="rose" className="p-5 sm:p-6">
+            <h3 className="font-display text-lg font-bold text-white">
+              Officer Complaint Inbox ({grievances.length})
+            </h3>
+            <p className="mt-1 text-xs text-slate-400">
+              Click a complaint to inspect protected details and reply.
+            </p>
+            <div className="mt-4 space-y-2.5">
+              {grievances.map((g) => (
+                <button
+                  key={g.id}
+                  type="button"
+                  onClick={() => setReceiptLookup(g.receiptCode)}
+                  className={`w-full rounded-xl border p-3.5 text-left transition ${
+                    activeCase?.id === g.id
+                      ? 'border-rose-400/50 bg-rose-500/15'
+                      : 'border-white/10 bg-[#060913]/80 hover:border-white/25'
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-mono text-xs font-bold text-white">{g.id} · {g.category}</span>
+                    <Badge tone="warning">{g.clockRemainingDays}d left</Badge>
+                  </div>
+                  <p className="mt-1 line-clamp-2 text-xs text-slate-300">{g.summary}</p>
+                  <p className="mt-1.5 font-mono text-[10px] text-cyan-300">
+                    Code: {g.receiptCode} · {g.mode}
+                  </p>
+                </button>
+              ))}
+            </div>
+          </Card>
+        ) : (
+          <Card tone="rose" className="p-5 sm:p-6">
           <h3 className="font-display text-lg font-bold text-white">
             File a Private Complaint
           </h3>
@@ -297,6 +333,7 @@ export default function GrievancePortalView({
             )}
           </form>
         </Card>
+        )}
 
         {/* Right: Receipt Lookup, Encrypted Two-Way Chat, Statutory Clock & Audit Log */}
         <div className="space-y-4">

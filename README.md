@@ -47,17 +47,34 @@ Nivarna combines its **AI-First Lost & Found Finder** with the full **JanaSetu C
 
 ---
 
-## ⚡ Quick Start
+## ⚡ Quick Start & Firebase Setup
 
 ```bash
 git clone https://github.com/suyashx1/Nivarna.git
 cd Nivarna
 npm install
+cp .env.example .env.local
 npm run dev
 ```
+
+### Connecting Live Firebase (Auth, Firestore & Storage)
+
+1. Log in to Firebase CLI and select or create your project:
+   ```bash
+   npx -y firebase-tools@latest login
+   npx -y firebase-tools@latest use <YOUR_FIREBASE_PROJECT_ID>
+   ```
+2. In **Firebase Console → Authentication → Sign-in method**, enable **Google**, **Email/Password**, **Phone**, and **Anonymous**, and add `localhost` and `nivarna.vercel.app` under **Authorized domains**.
+3. Deploy the included security rules (`firestore.rules` & `storage.rules`):
+   ```bash
+   npx -y firebase-tools@latest deploy --only firestore,storage
+   ```
+4. Copy your Web App keys into `.env.local` (and **Vercel → Project Settings → Environment Variables**):
+   `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_STORAGE_BUCKET`, `VITE_FIREBASE_MESSAGING_SENDER_ID`, `VITE_FIREBASE_APP_ID`.
+   *(Without env vars, the app gracefully runs in local demo mode without crashing.)*
 
 | Command | Description |
 | :--- | :--- |
 | `npm run dev` | Start Vite development server |
 | `npm run build` | Build production bundle into `dist/` |
-| `npm test` | Run all 12 Vitest unit tests (`geminiMatcher` + `campusWorkflows`) |
+| `npm test` | Run all 15 Vitest unit tests (`geminiMatcher` + `campusWorkflows`) |

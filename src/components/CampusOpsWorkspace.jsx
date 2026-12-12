@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import {
   Wrench,
   CalendarClock,
@@ -51,9 +51,25 @@ export default function CampusOpsWorkspace({
   setInventory,
   assetHistory,
   setAssetHistory,
+  onSyncOpsTicket,
+  onUpvoteOpsTicket,
   onNotify,
 }) {
-  const [subTab, setSubTab] = useState('reactive');
+  const visibleOpsTabs = useMemo(
+    () =>
+      OPS_TABS.filter(
+        (tab) => !currentRole.allowedOpsTabs || currentRole.allowedOpsTabs.includes(tab.id)
+      ),
+    [currentRole]
+  );
+
+  const [subTab, setSubTab] = useState(currentRole.defaultOpsTab || 'reactive');
+
+  useEffect(() => {
+    if (currentRole.defaultOpsTab) {
+      setSubTab(currentRole.defaultOpsTab);
+    }
+  }, [currentRole.id, currentRole.defaultOpsTab]);
 
   // Step 1B Reactive Fault state
   const [block, setBlock] = useState(CAMPUS_DIRECTORY[0].block);
@@ -146,6 +162,10 @@ export default function CampusOpsWorkspace({
   };
 
   const handleUpvoteDuplicate = (ticketId) => {
+    if (onUpvoteOpsTicket) {
+      onUpvoteOpsTicket(ticketId);
+      return;
+    }
     setTickets((prev) =>
       prev.map((t) => (t.id === ticketId ? { ...t, affectedCount: t.affectedCount + 1 } : t))
     );
@@ -212,10 +232,13 @@ export default function CampusOpsWorkspace({
     };
 
     setTickets((prev) => [newTicket, ...prev]);
+    onSyncOpsTicket?.(newTicket, true);
     setFaultDesc('');
     setFaultPhotoName('');
     onNotify(`${newId} submitted via ${newTicket.path} (${newTicket.primaryDept}).`);
-    setSubTab(isPathB ? 'projects' : 'execution');
+    if (visibleOpsTabs.some((t) => t.id === (isPathB ? 'projects' : 'execution'))) {
+      setSubTab(isPathB ? 'projects' : 'execution');
+    }
   };
 
   const handleAddPreventiveFinding = (e) => {
@@ -242,15 +265,16 @@ export default function CampusOpsWorkspace({
 
   const handleApprovalAction = (ticketId, decision) => {
     setTickets((prev) =>
-      prev.map((t) =>
-        t.id === ticketId
-          ? advanceApprovalStage(t, {
-              decision,
-              actor: currentRole.shortLabel,
-              remarks: approvalRemarks,
-            })
-          : t
-      )
+      prev.map((t) => {
+        if (t.id !== ticketId) return t;
+        const updated = advanceApprovalStage(t, {
+          decision,
+          actor: currentRole.shortLabel,
+          remarks: approvalRemarks,
+        });
+        onSyncOpsTicket?.(updated, false);
+        return updated;
+      })
     );
     setApprovalRemarks('');
     onNotify(`Recorded "${decision}" on ${ticketId}.`);
@@ -259,24 +283,25 @@ export default function CampusOpsWorkspace({
   const handleLiveCameraProof = (ticketId, file) => {
     const label = file ? `LIVE_CAM_${file.name}` : `LIVE_CAM_${ticketId}_AFTER.jpg`;
     setTickets((prev) =>
-      prev.map((t) =>
-        t.id === ticketId
-          ? {
-              ...t,
-              afterPhotoLabel: label,
-              aiSceneCheck: 'AI Scene Match Passed (94%) — Structural repair visible, no mismatch flagged.',
-            }
-          : t
-      )
+      prev.map((t) => {
+        if (t.id !== ticketId) return t;
+        const updated = {
+          ...t,
+          afterPhotoLabel: label,
+          aiSceneCheck: 'AI Scene Match Passed (94%) — Structural repair visible, no mismatch flagged.',
+        };
+        onSyncOpsTicket?.(updated, false);
+        return updated;
+      })
     );
     onNotify(`Live camera After proof captured for ${ticketId}.`);
   };
 
   const handleConfirmClose = (ticket) => {
     if (!ticket.afterPhotoLabel) return;
-    setTickets((prev) =>
-      prev.map((t) => (t.id === ticket.id ? { ...t, stage: 'Closed' } : t))
-    );
+    const updated = { ...ticket, stage: 'Closed' };
+    setTickets((prev) => prev.map((t) => (t.id === ticket.id ? updated : t)));
+    onSyncOpsTicket?.(updated, false);
     const spend = ticket.register2?.totalCostINR || 0;
     setAssetHistory((prev) =>
       prev.map((a) =>
@@ -330,7 +355,7 @@ export default function CampusOpsWorkspace({
             Campus Fixes &amp; Repairs
           </h2>
           <p className="mt-1 text-sm text-slate-400">
-            Report a problem, check repair progress, or approve work.
+            {currentRole.summary}
           </p>
         </div>
 
@@ -345,9 +370,9 @@ export default function CampusOpsWorkspace({
         )}
       </div>
 
-      {/* Track 1 Sub-Navigation Tabs */}
+      {/* Role-Tailored Sub-Navigation Tabs */}
       <div className="mb-6 flex gap-1.5 overflow-x-auto rounded-2xl border border-white/10 bg-white/[0.03] p-1.5">
-        {OPS_TABS.map(({ id, label, icon: Icon }) => {
+        {visibleOpsTabs.map(({ id, label, icon: Icon }) => {
           const active = subTab === id;
           return (
             <button

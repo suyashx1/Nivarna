@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { X, Upload, Sparkles } from 'lucide-react';
 import { CAMPUS_ZONES, ITEM_CATEGORIES } from '../data/mockCampusData';
+import { uploadCampusImage } from '../services/firebaseStore';
 
 export default function ReportModal({ isOpen, initialPrefill, onClose, onSubmit }) {
   const [type, setType] = useState('lost');
@@ -13,6 +14,8 @@ export default function ReportModal({ isOpen, initialPrefill, onClose, onSubmit 
   const [reporterName, setReporterName] = useState('');
   const [contactHint, setContactHint] = useState('');
   const [imagePreview, setImagePreview] = useState('');
+  const [selectedFile, setSelectedFile] = useState(null);
+  const [uploading, setUploading] = useState(false);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -26,6 +29,7 @@ export default function ReportModal({ isOpen, initialPrefill, onClose, onSubmit 
     setReporterName('');
     setContactHint('');
     setImagePreview('');
+    setSelectedFile(null);
   }, [isOpen, initialPrefill]);
 
   if (!isOpen) return null;
@@ -33,13 +37,26 @@ export default function ReportModal({ isOpen, initialPrefill, onClose, onSubmit 
   const handleFileChange = (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    setSelectedFile(file);
     const url = URL.createObjectURL(file);
     setImagePreview(url);
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!title.trim() || !description.trim()) return;
+    if (!title.trim() || !description.trim() || uploading) return;
+
+    setUploading(true);
+    let finalImage = imagePreview || undefined;
+    try {
+      if (selectedFile) {
+        finalImage = await uploadCampusImage(selectedFile, 'lostFound/uploads');
+      }
+    } catch {
+      // keep preview fallback
+    } finally {
+      setUploading(false);
+    }
 
     onSubmit({
       type,
@@ -52,7 +69,7 @@ export default function ReportModal({ isOpen, initialPrefill, onClose, onSubmit 
       reporterName: reporterName.trim() || 'Campus Student',
       reporterRole: 'Nivarna Verified Member',
       contactHint: contactHint.trim() || `Check ${zone} Help Desk`,
-      image: imagePreview || undefined,
+      image: finalImage,
     });
     onClose();
   };

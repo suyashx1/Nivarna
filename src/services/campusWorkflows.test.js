@@ -6,7 +6,7 @@ import {
   determineExecutionFork,
   advanceApprovalStage,
 } from './campusOpsEngine';
-import { INITIAL_OPS_TICKETS } from '../data/campusOpsData';
+import { INITIAL_OPS_TICKETS, USER_ROLES } from '../data/campusOpsData';
 import { generateReceiptCode16, resolveCoiRouting } from './grievanceEngine';
 
 describe('campusOpsEngine (Track 1)', () => {
@@ -71,5 +71,19 @@ describe('grievanceEngine (Track 2)', () => {
     expect(routing.coiVerified).toBe(true);
     expect(routing.excludedAuthorities).toContain('Kavita Rao');
     expect(routing.assignedAuthority.toLowerCase()).not.toContain('kavita rao');
+  });
+});
+
+describe('Role-tailored UI interfaces', () => {
+  it('tailors navigation and ops tabs per role while isolating Track 1 and Track 2', () => {
+    const tech = USER_ROLES.find((r) => r.id === 'technician');
+    const officer = USER_ROLES.find((r) => r.id === 'grievance_officer');
+    const stores = USER_ROLES.find((r) => r.id === 'stores_manager');
+
+    expect(tech.allowedSections).not.toContain('grievances');
+    expect(tech.allowedOpsTabs).toEqual(['execution', 'preventive', 'stores']);
+    expect(officer.allowedSections).not.toContain('ops');
+    expect(officer.defaultSection).toBe('grievances');
+    expect(stores.allowedOpsTabs).toEqual(['stores', 'preventive']);
   });
 });

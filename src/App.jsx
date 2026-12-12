@@ -8,7 +8,13 @@ import CampusOpsWorkspace from './components/CampusOpsWorkspace';
 import GrievancePortalView from './components/GrievancePortalView';
 import ReportModal from './components/ReportModal';
 import ItemDetailModal from './components/ItemDetailModal';
+import AuthModal from './components/AuthModal';
 import { USER_ROLES } from './data/campusOpsData';
+import {
+  subscribeToAuth,
+  saveUserRole,
+  logoutUser,
+} from './services/firebaseAuth';
 import {
   loadCampusItems,
   saveCampusItems,
@@ -20,27 +26,63 @@ import {
   saveIsolatedGrievances,
   createCampusItem,
   updateCampusItemStatus,
+  persistItemToFirestore,
+  persistItemStatusToFirestore,
+  persistOpsTicketToFirestore,
+  incrementOpsTicketInFirestore,
+  updateOpsTicketInFirestore,
+  persistGrievanceToFirestore,
+  updateGrievanceLogsInFirestore,
+  subscribeFirestoreCollections,
   resetDemoData,
 } from './services/firebaseStore';
 
 export default function App() {
   const [activeSection, setActiveSection] = useState('ai');
   const [roleId, setRoleId] = useState('student_faculty');
+  const [authUser, setAuthUser] = useState(null);
+  const [authModalOpen, setAuthModalOpen] = useState(false);
 
-  // Existing Nivarna Lost & Found state (preserved intact)
   const [items, setItems] = useState(() => loadCampusItems());
   const [matchedCases, setMatchedCases] = useState(() => loadMatchedCases());
+  const [opsState, setOpsState] = useState(() => loadCampusOpsState());
+  const [grievances, setGrievances] = useState(() => loadIsolatedGrievances());
+
   const [inspectedItem, setInspectedItem] = useState(null);
   const [reportState, setReportState] = useState({ open: false, prefill: null });
   const [prefillPrompt, setPrefillPrompt] = useState('');
-
-  // Track 1: Campus Operations & Maintenance state
-  const [opsState, setOpsState] = useState(() => loadCampusOpsState());
-
-  // Track 2: Strictly Isolated Grievances state
-  const [grievances, setGrievances] = useState(() => loadIsolatedGrievances());
-
   const [toast, setToast] = useState('');
+
+  const showToast = (msg) => {
+    setToast(msg);
+    setTimeout(() => {
+      setToast((current) => (current === msg ? '' : current));
+    }, 3400);
+  };
+
+  useEffect(() => {
+    const unsub = subscribeToAuth((user) => {
+      setAuthUser(user);
+      if (user?.role) {
+        setRoleId(user.role);
+        const roleObj = USER_ROLES.find((r) => r.id === user.role);
+        if (roleObj?.defaultSection) {
+          setActiveSection(roleObj.defaultSection);
+        }
+      }
+    });
+    return unsub;
+  }, []);
+
+  useEffect(() => {
+    if (!authUser?.uid) return undefined;
+    return subscribeFirestoreCollections(authUser, {
+      onItems: (nextItems) => setItems(nextItems),
+      onOpsTickets: (nextTickets) =>
+        setOpsState((prev) => ({ ...prev, tickets: nextTickets })),
+      onGrievances: (nextGrievances) => setGrievances(nextGrievances),
+    });
+  }, [authUser]);
 
   useEffect(() => {
     saveCampusItems(items);
@@ -58,13 +100,6 @@ export default function App() {
     saveIsolatedGrievances(grievances);
   }, [grievances]);
 
-  const showToast = (msg) => {
-    setToast(msg);
-    setTimeout(() => {
-      setToast((current) => (current === msg ? '' : current));
-    }, 3400);
-  };
-
   const currentRole = useMemo(
     () => USER_ROLES.find((r) => r.id === roleId) || USER_ROLES[0],
     [roleId]
@@ -79,23 +114,60 @@ export default function App() {
     [items, matchedCases, opsState.tickets]
   );
 
+  const handleChangeRole = async (nextRoleId) => {
+    setRoleId(nextRoleId);
+    const nextRole = USER_ROLES.find((r) => r.id === nextRoleId);
+    if (nextRole) {
+      if (nextRole.defaultSection) {
+        setActiveSection(nextRole.defaultSection);
+      }
+      if (authUser?.uid) {
+        await saveUserRole(authUser.uid, nextRoleId).catch(() => {});
+        setAuthUser((prev) => (prev ? { ...prev, role: nextRoleId } : prev));
+      }
+      showToast(`Switched to ${nextRole.label} view`);
+    }
+  };
+
+  const handleAuthSuccess = (user) => {
+    setAuthUser(user);
+    if (user?.role) {
+      setRoleId(user.role);
+      const nextRole = USER_ROLES.find((r) => r.id === user.role);
+      if (nextRole?.defaultSection) {
+        setActiveSection(nextRole.defaultSection);
+      }
+    }
+    showToast(`Signed in as ${user.displayName}`);
+  };
+
+  const handleSignOut = async () => {
+    await logoutUser();
+    setAuthUser(null);
+    setRoleId('student_faculty');
+    setActiveSection('ai');
+    showToast('Signed out.');
+  };
+
   const handleCreateItem = (payload) => {
-    const newItem = createCampusItem(payload);
+    const newItem = createCampusItem(payload, authUser?.uid || 'demo-user');
     setItems((prev) => [newItem, ...prev]);
-    showToast(`Published ${newItem.id} (${newItem.type.toUpperCase()}) — ready for AI matching!`);
+    persistItemToFirestore(newItem, authUser?.uid).catch(() => {});
+    showToast(`Saved ${newItem.id} (${newItem.type.toUpperCase()})`);
   };
 
   const handleMarkClaimed = (itemId) => {
     setItems((prev) => updateCampusItemStatus(itemId, 'claimed', prev));
     setInspectedItem((prev) => (prev && prev.id === itemId ? { ...prev, status: 'claimed' } : prev));
-    showToast(`Item ${itemId} marked as claimed / reunited.`);
+    persistItemStatusToFirestore(itemId, 'claimed').catch(() => {});
+    showToast(`Item ${itemId} marked as claimed.`);
   };
 
   const handleVerifyCase = (caseId) => {
     setMatchedCases((prev) =>
       prev.map((c) => (c.id === caseId ? { ...c, status: 'Verified & Reunited' } : c))
     );
-    showToast(`${caseId} verified as reunited!`);
+    showToast(`${caseId} marked reunited.`);
   };
 
   const handleAskAiForZone = (zoneName) => {
@@ -107,15 +179,6 @@ export default function App() {
     setReportState({ open: true, prefill });
   };
 
-  const handleResetDemo = () => {
-    const fresh = resetDemoData();
-    setItems(fresh.items);
-    setMatchedCases(fresh.cases);
-    setOpsState(fresh.ops);
-    setGrievances(fresh.grievances);
-    showToast('All demo tracks restored to defaults.');
-  };
-
   const handleUpvoteOpsTicket = (ticketId) => {
     setOpsState((prev) => ({
       ...prev,
@@ -123,7 +186,33 @@ export default function App() {
         t.id === ticketId ? { ...t, affectedCount: t.affectedCount + 1 } : t
       ),
     }));
-    showToast(`+1 added to ${ticketId} — priority escalated!`);
+    incrementOpsTicketInFirestore(ticketId).catch(() => {});
+    showToast(`+1 added to ${ticketId}`);
+  };
+
+  const handleSyncOpsTicket = (ticket, isNew) => {
+    if (isNew) {
+      persistOpsTicketToFirestore(ticket, authUser?.uid).catch(() => {});
+    } else {
+      updateOpsTicketInFirestore(ticket).catch(() => {});
+    }
+  };
+
+  const handleSyncGrievance = (grievance, isNew) => {
+    if (isNew) {
+      persistGrievanceToFirestore(grievance, authUser?.uid).catch(() => {});
+    } else {
+      updateGrievanceLogsInFirestore(grievance).catch(() => {});
+    }
+  };
+
+  const handleResetDemo = () => {
+    const fresh = resetDemoData();
+    setItems(fresh.items);
+    setMatchedCases(fresh.cases);
+    setOpsState(fresh.ops);
+    setGrievances(fresh.grievances);
+    showToast('Demo data restored.');
   };
 
   const updateOpsField = (field) => (updater) => {
@@ -135,7 +224,6 @@ export default function App() {
 
   return (
     <div className="relative min-h-screen bg-[#060913] text-slate-100">
-      {/* Ambient Background Glows */}
       <div className="pointer-events-none fixed inset-0 overflow-hidden">
         <div className="animate-float-slow absolute -left-24 -top-24 h-96 w-96 rounded-full bg-cyan-500/15 blur-[120px]" />
         <div className="animate-float-slow absolute -right-24 top-1/3 h-[28rem] w-[28rem] rounded-full bg-indigo-600/15 blur-[140px]" />
@@ -150,18 +238,16 @@ export default function App() {
         />
       </div>
 
-      {/* Top Navigation & Burger Menu */}
       <Navbar
         activeSection={activeSection}
         onSelectSection={setActiveSection}
         onOpenReport={() => handleOpenReport(null)}
         onResetDemo={handleResetDemo}
         currentRole={currentRole}
-        onChangeRole={(nextRoleId) => {
-          setRoleId(nextRoleId);
-          const next = USER_ROLES.find((r) => r.id === nextRoleId);
-          if (next) showToast(`Switched active role to: ${next.label}`);
-        }}
+        onChangeRole={handleChangeRole}
+        authUser={authUser}
+        onOpenAuth={() => setAuthModalOpen(true)}
+        onSignOut={handleSignOut}
         counts={counts}
       />
 
@@ -207,6 +293,8 @@ export default function App() {
             setInventory={updateOpsField('inventory')}
             assetHistory={opsState.assets}
             setAssetHistory={updateOpsField('assets')}
+            onSyncOpsTicket={handleSyncOpsTicket}
+            onUpvoteOpsTicket={handleUpvoteOpsTicket}
             onNotify={showToast}
           />
         )}
@@ -216,6 +304,7 @@ export default function App() {
             currentRole={currentRole}
             grievances={grievances}
             setGrievances={setGrievances}
+            onSyncGrievance={handleSyncGrievance}
             onNotify={showToast}
           />
         )}
@@ -243,6 +332,12 @@ export default function App() {
         item={inspectedItem}
         onClose={() => setInspectedItem(null)}
         onMarkClaimed={handleMarkClaimed}
+      />
+
+      <AuthModal
+        isOpen={authModalOpen}
+        onClose={() => setAuthModalOpen(false)}
+        onAuthSuccess={handleAuthSuccess}
       />
 
       {toast && (

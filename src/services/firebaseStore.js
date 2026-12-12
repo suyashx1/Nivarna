@@ -1,11 +1,25 @@
 /**
- * Nivarna — Frontend Mock Firebase Store
+ * Nivarna — Unified Firebase Firestore + Storage Service (with Local Fallback)
  *
- * Keeps Lost & Found + Track 1 Campus Operations separate from Track 2
- * Confidential Grievances (`nivarna_grievances_isolated_v1`), matching the
- * strict database isolation model required by the workflow specification.
+ * When VITE_FIREBASE_* env vars are set, reads/writes live Cloud Firestore
+ * collections and uploads photos to Firebase Storage.
+ * When unconfigured, falls back cleanly to localStorage so the app works
+ * immediately without crashing.
  */
 
+import {
+  collection,
+  doc,
+  setDoc,
+  updateDoc,
+  onSnapshot,
+  query,
+  where,
+  increment,
+  serverTimestamp,
+} from 'firebase/firestore';
+import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
+import { db, storage, isFirebaseConfigured } from './firebaseClient';
 import { INITIAL_ITEMS, INITIAL_MATCHED_CASES } from '../data/mockCampusData';
 import {
   CAMPUS_DIRECTORY,
@@ -35,7 +49,7 @@ function writeStorage(key, value) {
     if (typeof window === 'undefined' || !window.localStorage) return;
     window.localStorage.setItem(key, JSON.stringify(value));
   } catch {
-    // Ignore storage quota errors in boilerplate mode
+    // Ignore storage quota errors
   }
 }
 
@@ -45,7 +59,7 @@ function flattenInitialAssets() {
     for (const f of b.floors) {
       for (const r of f.rooms) {
         for (const a of r.assets) {
-          list.push(a);
+          list.push({ ...a, block: b.block, floor: f.floor, room: r.room });
         }
       }
     }
@@ -90,12 +104,13 @@ export function saveIsolatedGrievances(grievances) {
   writeStorage(GRIEVANCE_ISOLATED_KEY, grievances);
 }
 
-export function createCampusItem(payload) {
+export function createCampusItem(payload, reporterUid = 'demo-user') {
   return {
     id: `NIV-${Math.floor(1050 + Math.random() * 8900)}`,
     status: 'open',
     reportedAt: 'Just now',
     timestamp: Date.now(),
+    reporterUid,
     image: payload.image || pickFallbackImage(payload.category),
     keywords: buildAutoKeywords(payload),
     ...payload,
@@ -132,6 +147,140 @@ function pickFallbackImage(category) {
     default:
       return '/items/blue-bottle.svg';
   }
+}
+
+export async function uploadCampusImage(file, folderPath) {
+  if (!file) return '';
+  if (!isFirebaseConfigured || !storage) {
+    return URL.createObjectURL(file);
+  }
+  const safeName = file.name.replace(/[^\w.-]/g, '_');
+  const fileRef = ref(storage, `${folderPath}/${Date.now()}_${safeName}`);
+  await uploadBytes(fileRef, file);
+  return getDownloadURL(fileRef);
+}
+
+export async function persistItemToFirestore(item, uid) {
+  if (!isFirebaseConfigured || !db || !uid) return;
+  const payload = {
+    ...item,
+    reporterUid: uid,
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  };
+  await setDoc(doc(db, 'lostFoundItems', item.id), payload);
+}
+
+export async function persistItemStatusToFirestore(itemId, status) {
+  if (!isFirebaseConfigured || !db) return;
+  await updateDoc(doc(db, 'lostFoundItems', itemId), {
+    status,
+    updatedAt: serverTimestamp(),
+  });
+}
+
+export async function persistOpsTicketToFirestore(ticket, uid) {
+  if (!isFirebaseConfigured || !db || !uid) return;
+  await setDoc(doc(db, 'opsTickets', ticket.id), {
+    ...ticket,
+    reporterUid: uid,
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  });
+}
+
+export async function incrementOpsTicketInFirestore(ticketId) {
+  if (!isFirebaseConfigured || !db) return;
+  await updateDoc(doc(db, 'opsTickets', ticketId), {
+    affectedCount: increment(1),
+    updatedAt: serverTimestamp(),
+  });
+}
+
+export async function updateOpsTicketInFirestore(ticket) {
+  if (!isFirebaseConfigured || !db) return;
+  await updateDoc(doc(db, 'opsTickets', ticket.id), {
+    stage: ticket.stage,
+    approvals: ticket.approvals,
+    approvalId: ticket.approvalId || null,
+    afterPhotoLabel: ticket.afterPhotoLabel || null,
+    aiSceneCheck: ticket.aiSceneCheck || null,
+    register1: ticket.register1 || null,
+    register2: ticket.register2 || null,
+    path: ticket.path,
+    updatedAt: serverTimestamp(),
+  });
+}
+
+export async function persistGrievanceToFirestore(grievance, uid) {
+  if (!isFirebaseConfigured || !db || !uid) return;
+  await setDoc(doc(db, 'isolatedGrievances', grievance.id), {
+    ...grievance,
+    reporterUid: uid,
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  });
+}
+
+export async function updateGrievanceLogsInFirestore(grievance) {
+  if (!isFirebaseConfigured || !db) return;
+  await updateDoc(doc(db, 'isolatedGrievances', grievance.id), {
+    status: grievance.status,
+    messages: grievance.messages,
+    auditLog: grievance.auditLog,
+    updatedAt: serverTimestamp(),
+  });
+}
+
+export function subscribeFirestoreCollections(user, handlers) {
+  if (!isFirebaseConfigured || !db || !user?.uid) {
+    return () => {};
+  }
+
+  const unsubs = [];
+
+  unsubs.push(
+    onSnapshot(
+      collection(db, 'lostFoundItems'),
+      (snap) => {
+        if (!snap.empty) handlers.onItems(snap.docs.map((d) => ({ id: d.id, ...d.data() })));
+      },
+      () => {}
+    )
+  );
+
+  unsubs.push(
+    onSnapshot(
+      collection(db, 'opsTickets'),
+      (snap) => {
+        if (!snap.empty) handlers.onOpsTickets(snap.docs.map((d) => ({ id: d.id, ...d.data() })));
+      },
+      () => {}
+    )
+  );
+
+  if (user.role === 'grievance_officer' || user.role === 'student_faculty') {
+    const gQuery =
+      user.role === 'grievance_officer'
+        ? collection(db, 'isolatedGrievances')
+        : query(collection(db, 'isolatedGrievances'), where('reporterUid', '==', user.uid));
+
+    unsubs.push(
+      onSnapshot(
+        gQuery,
+        (snap) => {
+          if (!snap.empty) {
+            handlers.onGrievances(snap.docs.map((d) => ({ id: d.id, ...d.data() })));
+          }
+        },
+        () => {}
+      )
+    );
+  }
+
+  return () => {
+    unsubs.forEach((fn) => fn());
+  };
 }
 
 export function resetDemoData() {
