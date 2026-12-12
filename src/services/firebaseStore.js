@@ -1,9 +1,9 @@
 /**
- * Nivarna — Cloud Firestore + Storage Service (LocalStorage Persistence Fallback)
+ * Nivarna — User-Scoped Cloud Firestore + Storage Service
  *
- * Zero pre-filled fake reports or demo data. All lists start empty until
- * real users create Lost & Found reports, Campus Fixes, Stores Inventory,
- * or Confidential Grievances.
+ * All local fallback caches are isolated by Firebase Auth UID so signed-in users
+ * never inherit another user's cached tickets, matched cases, or grievances.
+ * Firestore subscriptions also restrain operational and private collections per user/role.
  */
 
 import {
@@ -21,12 +21,23 @@ import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 import { db, storage, isFirebaseConfigured } from './firebaseClient';
 import { CAMPUS_DIRECTORY } from '../data/campusOpsData';
 
-const ITEMS_KEY = 'nivarna_items_v2';
-const CASES_KEY = 'nivarna_cases_v2';
-const OPS_KEY = 'nivarna_campus_ops_v2';
-const GRIEVANCE_ISOLATED_KEY = 'nivarna_grievances_isolated_v2';
+const TRACK1_OPS_ROLES = new Set([
+  'technician',
+  'dept_head',
+  'stores_manager',
+  'budget_investigation',
+  'principal_dg',
+]);
 
-function readStorage(key, fallback) {
+const LOST_FOUND_STAFF_ROLES = new Set(['technician', 'dept_head', 'principal_dg']);
+
+function userKey(prefix, uid) {
+  return uid ? `${prefix}_${uid}` : '';
+}
+
+function readUserStorage(prefix, uid, fallback) {
+  const key = userKey(prefix, uid);
+  if (!key) return fallback;
   try {
     if (typeof window === 'undefined' || !window.localStorage) return fallback;
     const raw = window.localStorage.getItem(key);
@@ -36,7 +47,9 @@ function readStorage(key, fallback) {
   }
 }
 
-function writeStorage(key, value) {
+function writeUserStorage(prefix, uid, value) {
+  const key = userKey(prefix, uid);
+  if (!key) return;
   try {
     if (typeof window === 'undefined' || !window.localStorage) return;
     window.localStorage.setItem(key, JSON.stringify(value));
@@ -59,44 +72,48 @@ function flattenCampusAssets() {
   return list;
 }
 
-export function loadCampusItems() {
-  return readStorage(ITEMS_KEY, []);
-}
-
-export function saveCampusItems(items) {
-  writeStorage(ITEMS_KEY, items);
-}
-
-export function loadMatchedCases() {
-  return readStorage(CASES_KEY, []);
-}
-
-export function saveMatchedCases(cases) {
-  writeStorage(CASES_KEY, cases);
-}
-
-export function loadCampusOpsState() {
-  return readStorage(OPS_KEY, {
+export function createEmptyOpsState() {
+  return {
     tickets: [],
     schedules: [],
     inventory: [],
     assets: flattenCampusAssets(),
-  });
+  };
 }
 
-export function saveCampusOpsState(state) {
-  writeStorage(OPS_KEY, state);
+export function loadCampusItems(uid) {
+  return readUserStorage('nivarna_items_v3', uid, []);
 }
 
-export function loadIsolatedGrievances() {
-  return readStorage(GRIEVANCE_ISOLATED_KEY, []);
+export function saveCampusItems(items, uid) {
+  writeUserStorage('nivarna_items_v3', uid, items);
 }
 
-export function saveIsolatedGrievances(grievances) {
-  writeStorage(GRIEVANCE_ISOLATED_KEY, grievances);
+export function loadMatchedCases(uid) {
+  return readUserStorage('nivarna_cases_v3', uid, []);
 }
 
-export function createCampusItem(payload, reporterUid = 'anonymous') {
+export function saveMatchedCases(cases, uid) {
+  writeUserStorage('nivarna_cases_v3', uid, cases);
+}
+
+export function loadCampusOpsState(uid) {
+  return readUserStorage('nivarna_campus_ops_v3', uid, createEmptyOpsState());
+}
+
+export function saveCampusOpsState(state, uid) {
+  writeUserStorage('nivarna_campus_ops_v3', uid, state);
+}
+
+export function loadIsolatedGrievances(uid) {
+  return readUserStorage('nivarna_grievances_v3', uid, []);
+}
+
+export function saveIsolatedGrievances(grievances, uid) {
+  writeUserStorage('nivarna_grievances_v3', uid, grievances);
+}
+
+export function createCampusItem(payload, reporterUid) {
   return {
     id: `NIV-${Math.floor(1050 + Math.random() * 8900)}`,
     status: 'open',
@@ -109,9 +126,9 @@ export function createCampusItem(payload, reporterUid = 'anonymous') {
   };
 }
 
-export function updateCampusItemStatus(itemId, status, items) {
+export function updateCampusItemStatus(itemId, status, items, uid) {
   const next = items.map((item) => (item.id === itemId ? { ...item, status } : item));
-  saveCampusItems(next);
+  saveCampusItems(next, uid);
   return next;
 }
 
@@ -165,6 +182,24 @@ export async function persistItemToFirestore(item, uid) {
 export async function persistItemStatusToFirestore(itemId, status) {
   if (!isFirebaseConfigured || !db) return;
   await updateDoc(doc(db, 'lostFoundItems', itemId), {
+    status,
+    updatedAt: serverTimestamp(),
+  });
+}
+
+export async function persistMatchedCaseToFirestore(matchedCase, uid) {
+  if (!isFirebaseConfigured || !db || !uid) return;
+  await setDoc(doc(db, 'matchedCases', matchedCase.id), {
+    ...matchedCase,
+    reporterUid: uid,
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  });
+}
+
+export async function persistMatchedCaseStatusToFirestore(caseId, status) {
+  if (!isFirebaseConfigured || !db) return;
+  await updateDoc(doc(db, 'matchedCases', caseId), {
     status,
     updatedAt: serverTimestamp(),
   });
@@ -224,12 +259,13 @@ export async function updateGrievanceLogsInFirestore(grievance) {
 }
 
 export function subscribeFirestoreCollections(user, handlers) {
-  if (!isFirebaseConfigured || !db || !user?.uid) {
+  if (!isFirebaseConfigured || !db || !user?.uid || !user?.emailVerified) {
     return () => {};
   }
 
   const unsubs = [];
 
+  // Lost & Found items are campus-shared for matching, while write actions are owner/staff restrained
   unsubs.push(
     onSnapshot(
       collection(db, 'lostFoundItems'),
@@ -238,14 +274,33 @@ export function subscribeFirestoreCollections(user, handlers) {
     )
   );
 
+  // Matched cases are restrained to the reporting user unless Lost & Found staff
+  const casesQuery = LOST_FOUND_STAFF_ROLES.has(user.role)
+    ? collection(db, 'matchedCases')
+    : query(collection(db, 'matchedCases'), where('reporterUid', '==', user.uid));
+
   unsubs.push(
     onSnapshot(
-      collection(db, 'opsTickets'),
+      casesQuery,
+      (snap) => handlers.onMatchedCases?.(snap.docs.map((d) => ({ id: d.id, ...d.data() }))),
+      () => {}
+    )
+  );
+
+  // Campus Repairs (Track 1) are restrained to reporterUid unless operational staff
+  const opsQuery = TRACK1_OPS_ROLES.has(user.role)
+    ? collection(db, 'opsTickets')
+    : query(collection(db, 'opsTickets'), where('reporterUid', '==', user.uid));
+
+  unsubs.push(
+    onSnapshot(
+      opsQuery,
       (snap) => handlers.onOpsTickets(snap.docs.map((d) => ({ id: d.id, ...d.data() }))),
       () => {}
     )
   );
 
+  // Track 2 Grievances: strictly isolated from Track 1 ops staff; students only see their own
   if (user.role === 'grievance_officer' || user.role === 'student_faculty') {
     const gQuery =
       user.role === 'grievance_officer'

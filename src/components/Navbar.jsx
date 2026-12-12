@@ -11,12 +11,9 @@ import {
   ShieldCheck,
   Wrench,
   Lock,
-  UserCog,
-  LogIn,
   LogOut,
-  UserPlus,
+  BadgeCheck,
 } from 'lucide-react';
-import { USER_ROLES } from '../data/campusOpsData';
 
 const NAV_ITEMS = [
   { id: 'ai', label: 'Ask AI', icon: Bot, group: 'Home' },
@@ -32,11 +29,7 @@ export default function Navbar({
   onSelectSection,
   onOpenReport,
   currentRole,
-  onChangeRole,
   authUser,
-  isAuthenticated,
-  onOpenAuth,
-  onSignUpDirect,
   onSignOut,
   counts,
 }) {
@@ -82,11 +75,11 @@ export default function Navbar({
                   Nivarna
                 </span>
                 <span className="hidden rounded-full border border-emerald-400/30 bg-emerald-500/10 px-2 py-0.5 font-mono text-[10px] font-medium uppercase tracking-wider text-emerald-300 sm:inline-flex">
-                  Helpdesk
+                  {currentRole.shortLabel}
                 </span>
               </div>
               <p className="hidden text-[10px] text-slate-400 sm:block">
-                {currentRole.shortLabel} View
+                Verified Campus Helpdesk
               </p>
             </div>
           </button>
@@ -145,56 +138,29 @@ export default function Navbar({
           })}
         </nav>
 
-        {/* Right: Role Switcher + Auth0 Sign In / Sign Up + Report */}
+        {/* Right: Verified User Pill + Sign Out + Report */}
         <div className="flex shrink-0 items-center gap-2">
-          <div className="hidden items-center gap-1.5 rounded-xl border border-white/10 bg-white/5 px-2.5 py-1.5 xl:flex">
-            <UserCog className="h-3.5 w-3.5 text-cyan-300" />
-            <select
-              aria-label="Active role"
-              value={currentRole.id}
-              onChange={(e) => onChangeRole(e.target.value)}
-              className="bg-transparent text-xs font-medium text-slate-200 focus:outline-none"
-            >
-              {USER_ROLES.map((role) => (
-                <option key={role.id} value={role.id} className="bg-[#0B1224] text-slate-100">
-                  {role.shortLabel}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          {isAuthenticated && authUser ? (
+          {authUser && (
             <button
               type="button"
               onClick={onSignOut}
-              title={`Signed in as ${authUser.name || authUser.email} — Click to sign out`}
-              className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-emerald-400/35 bg-emerald-500/10 px-2.5 py-2 text-xs font-medium text-emerald-200 hover:bg-emerald-500/20"
+              title={`Signed in as ${authUser.email} (${currentRole.label}) — Click to sign out`}
+              className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-emerald-400/35 bg-emerald-500/10 px-2.5 py-2 text-xs font-medium text-emerald-200 transition hover:bg-emerald-500/20"
             >
-              {authUser.picture && (
-                <img src={authUser.picture} alt="" className="h-4 w-4 rounded-full object-cover" />
+              {authUser.photoURL ? (
+                <img
+                  src={authUser.photoURL}
+                  alt=""
+                  className="h-4 w-4 rounded-full object-cover"
+                />
+              ) : (
+                <BadgeCheck className="h-3.5 w-3.5 text-emerald-300" />
               )}
-              <span className="max-w-[90px] truncate">{authUser.name || authUser.email}</span>
+              <span className="max-w-[110px] truncate">
+                {authUser.displayName || authUser.email}
+              </span>
               <LogOut className="h-3.5 w-3.5" />
             </button>
-          ) : (
-            <div className="flex items-center gap-1.5">
-              <button
-                type="button"
-                onClick={onOpenAuth}
-                className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-white/15 bg-white/5 px-2.5 py-2 text-xs font-semibold text-slate-200 hover:border-cyan-400/40 hover:text-cyan-200"
-              >
-                <LogIn className="h-3.5 w-3.5 text-cyan-300" />
-                <span>Sign In</span>
-              </button>
-              <button
-                type="button"
-                onClick={onSignUpDirect}
-                className="hidden shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-cyan-400/30 bg-cyan-500/10 px-2.5 py-2 text-xs font-semibold text-cyan-200 hover:bg-cyan-500/20 sm:inline-flex"
-              >
-                <UserPlus className="h-3.5 w-3.5" />
-                <span>Sign Up</span>
-              </button>
-            </div>
           )}
 
           <button
@@ -256,30 +222,27 @@ export default function Navbar({
             <div className="flex flex-col justify-between gap-3 rounded-2xl border border-white/10 bg-white/[0.03] p-4">
               <div>
                 <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-cyan-300">
-                  <UserCog className="h-3.5 w-3.5" />
-                  View As
+                  <ShieldCheck className="h-3.5 w-3.5" />
+                  Account &amp; Role Access
                 </p>
-                <select
-                  value={currentRole.id}
-                  onChange={(e) => onChangeRole(e.target.value)}
-                  className="mt-2 w-full rounded-xl border border-white/10 bg-[#060913] px-3 py-2 text-xs text-white"
-                >
-                  {USER_ROLES.map((role) => (
-                    <option key={role.id} value={role.id}>
-                      {role.label}
-                    </option>
-                  ))}
-                </select>
-                <p className="mt-2 text-[11px] leading-relaxed text-slate-400">
+                <p className="mt-2 text-sm font-semibold text-white">{currentRole.label}</p>
+                <p className="mt-1 text-[11px] leading-relaxed text-slate-400">
                   {currentRole.summary}
                 </p>
               </div>
 
-              <div className="flex items-center justify-between border-t border-white/10 pt-3 text-xs text-slate-400">
-                <span className="flex items-center gap-1.5">
-                  <ShieldCheck className="h-4 w-4 text-emerald-400" />
-                  {isAuthenticated && authUser ? authUser.name || authUser.email : 'Not signed in'}
+              <div className="flex items-center justify-between border-t border-white/10 pt-3 text-xs text-slate-300">
+                <span className="truncate">
+                  {authUser?.email || authUser?.displayName}
                 </span>
+                <button
+                  type="button"
+                  onClick={onSignOut}
+                  className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-white/10 bg-white/5 px-2.5 py-1 text-[11px] font-semibold text-slate-200 hover:bg-white/10"
+                >
+                  <LogOut className="h-3 w-3" />
+                  Sign Out
+                </button>
               </div>
             </div>
           </div>

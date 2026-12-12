@@ -54,7 +54,7 @@ export default function GrievancePortalView({
             Grievance Officer can view private complaints.
           </p>
           <p className="mt-3 text-xs text-slate-400">
-            Switch your role in the top menu to “Student” or “Grievance Officer” to open this page.
+            Access is restricted to verified Student/Faculty accounts or the designated Grievance Officer.
           </p>
         </Card>
       </section>

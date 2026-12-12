@@ -13,13 +13,28 @@ service cloud.firestore {
     //
     // Collection: users
     // Document ID: {uid} (Firebase Auth UID)
-    // Note: Stores non-PII role metadata only (no email/phone/address).
+    // Note: Owner-only readable user profile & role metadata.
     // Fields:
     //   - uid: string (required, immutable, must equal {uid})
     //   - role: string (required, enum: student_faculty | technician | dept_head |
     //           stores_manager | budget_investigation | principal_dg | grievance_officer)
     //   - displayName: string (optional, 1..100 chars)
     //   - department: string (optional, 1..60 chars)
+    //   - email: string (optional, 3..160 chars)
+    //   - photoURL: string or null (optional, 0..2048 chars)
+    //   - provider: string (optional, 1..60 chars)
+    //   - emailVerified: bool (optional)
+    //   - createdAt: timestamp (optional, immutable)
+    //   - updatedAt: timestamp (optional)
+    //
+    // Collection: emailRegistry
+    // Document ID: {emailHash} (64-char lowercase hex SHA-256 of normalized lowercase email — zero PII)
+    // Fields:
+    //   - uid: string (required, immutable, must equal request.auth.uid)
+    //   - providers: list (required, max 5 items)
+    //   - hasGoogle: bool (optional)
+    //   - hasPassword: bool (optional)
+    //   - emailVerified: bool (optional)
     //   - createdAt: timestamp (optional, immutable)
     //   - updatedAt: timestamp (optional)
     //
@@ -170,6 +185,12 @@ service cloud.firestore {
               request.auth.token.firebase.sign_in_provider != 'anonymous');
     }
 
+    function isVerifiedUser() {
+      return isNonAnonymous() &&
+             'email_verified' in request.auth.token &&
+             request.auth.token.email_verified == true;
+    }
+
     function isOwner(userId) {
       return isAuthenticated() && request.auth.uid == userId;
     }
@@ -304,11 +325,35 @@ service cloud.firestore {
 
     function isValidUser(data, uid) {
       return hasRequiredFields(data, ['uid', 'role']) &&
-             hasOnlyAllowedFields(data, ['uid', 'role', 'displayName', 'department', 'createdAt', 'updatedAt']) &&
+             hasOnlyAllowedFields(data, [
+               'uid', 'role', 'displayName', 'department',
+               'email', 'photoURL', 'provider', 'emailVerified',
+               'createdAt', 'updatedAt'
+             ]) &&
              data.uid is string && data.uid == uid &&
              data.role is string && data.role in validRoles() &&
              isValidOptionalStringValue(data, 'displayName', 1, 100) &&
              isValidOptionalStringValue(data, 'department', 1, 60) &&
+             isValidOptionalStringValue(data, 'email', 3, 160) &&
+             isValidOptionalNullableString(data, 'photoURL', 0, 2048) &&
+             isValidOptionalStringValue(data, 'provider', 1, 60) &&
+             (!('emailVerified' in data) || data.emailVerified is bool) &&
+             isValidOptionalTimestamp(data, 'createdAt') &&
+             isValidOptionalTimestamp(data, 'updatedAt');
+    }
+
+    function isValidEmailRegistry(data, emailHash) {
+      return emailHash.matches('^[a-f0-9]{64}$') &&
+             hasRequiredFields(data, ['uid', 'providers']) &&
+             hasOnlyAllowedFields(data, [
+               'uid', 'providers', 'hasGoogle', 'hasPassword',
+               'emailVerified', 'updatedAt', 'createdAt'
+             ]) &&
+             data.uid is string && data.uid == request.auth.uid &&
+             isValidList(data.providers, 5) &&
+             (!('hasGoogle' in data) || data.hasGoogle is bool) &&
+             (!('hasPassword' in data) || data.hasPassword is bool) &&
+             (!('emailVerified' in data) || data.emailVerified is bool) &&
              isValidOptionalTimestamp(data, 'createdAt') &&
              isValidOptionalTimestamp(data, 'updatedAt');
     }
@@ -556,9 +601,9 @@ service cloud.firestore {
     // Collection Rules
     // ===============================================================
 
-    // 1. User Role Profiles (non-PII role metadata)
+    // 1A. User Role Profiles (owner-only read for PII protection)
     match /users/{uid} {
-      allow read: if isOwner(uid) || hasAnyRole(['grievance_officer', 'principal_dg']);
+      allow read: if isOwner(uid);
 
       // Prevent self-escalation: self-created profiles must start as student_faculty.
       allow create: if isAuthenticated() &&
@@ -577,16 +622,34 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-    // 2A. Lost & Found Items
-    match /lostFoundItems/{itemId} {
-      allow read: if isAuthenticated();
+    // 1B. Email Registry (64-char SHA-256 hash -> provider metadata, zero PII)
+    match /emailRegistry/{emailHash} {
+      // Allows pre-signup duplicate-email check by hash without exposing any emails.
+      allow get: if true;
+      allow list: if false;
 
       allow create: if isAuthenticated() &&
+                       isValidEmailRegistry(request.resource.data, emailHash);
+
+      allow update: if isAuthenticated() &&
+                       isValidEmailRegistry(request.resource.data, emailHash) &&
+                       resource.data.uid == request.auth.uid &&
+                       uidNotModified() &&
+                       areImmutableFieldsUnchanged(['uid', 'createdAt']);
+
+      allow delete: if false;
+    }
+
+    // 2A. Lost & Found Items (campus-shared read for verified users; writes owner/staff only)
+    match /lostFoundItems/{itemId} {
+      allow read: if isVerifiedUser();
+
+      allow create: if isVerifiedUser() &&
                        isValidLostFoundItem(request.resource.data) &&
                        reporterUidUnchanged() &&
                        request.resource.data.status == 'open';
 
-      allow update: if isAuthenticated() &&
+      allow update: if isVerifiedUser() &&
                        isValidLostFoundItem(request.resource.data) &&
                        areImmutableFieldsUnchanged(['id', 'type', 'reporterUid', 'timestamp', 'createdAt']) &&
                        (
@@ -599,15 +662,15 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-    // 2B. AI Matched Lost & Found Cases
+    // 2B. AI Matched Lost & Found Cases (restrained to reporter or Lost & Found staff)
     match /matchedCases/{caseId} {
-      allow read: if isAuthenticated();
+      allow read: if isVerifiedUser() && (isDocReporter() || isLostFoundStaff());
 
-      allow create: if isAuthenticated() &&
+      allow create: if isVerifiedUser() &&
                        isValidMatchedCase(request.resource.data) &&
                        reporterUidUnchanged();
 
-      allow update: if isAuthenticated() &&
+      allow update: if isVerifiedUser() &&
                        isValidMatchedCase(request.resource.data) &&
                        areImmutableFieldsUnchanged(['id', 'reporterUid', 'lostItemId', 'foundItemId', 'createdAt']) &&
                        (isDocReporter() || isLostFoundStaff()) &&
@@ -616,12 +679,11 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-    // 3. Track 1 Operations Tickets
+    // 3. Track 1 Operations Tickets (restrained to Track 1 Ops staff or ticket reporter)
     match /opsTickets/{ticketId} {
-      // Authenticated read supports pre-submission duplicate detection
-      allow read: if isAuthenticated();
+      allow read: if isVerifiedUser() && (isTrack1Ops() || isDocReporter());
 
-      allow create: if isAuthenticated() &&
+      allow create: if isVerifiedUser() &&
                        isValidOpsTicket(request.resource.data) &&
                        reporterUidUnchanged() &&
                        request.resource.data.affectedCount == 1 &&
@@ -631,7 +693,7 @@ service cloud.firestore {
                          (request.resource.data.path == 'Path A' && request.resource.data.approvalId == 'FAST-TRACK')
                        );
 
-      allow update: if isAuthenticated() &&
+      allow update: if isVerifiedUser() &&
                        isValidOpsTicket(request.resource.data) &&
                        areImmutableFieldsUnchanged([
                          'id', 'source', 'block', 'floor', 'room', 'assetId',
@@ -655,12 +717,14 @@ service cloud.firestore {
 
     // 4A. Preventive Maintenance Schedules (Track 1 Ops write-only)
     match /preventiveSchedules/{schedId} {
-      allow read: if isAuthenticated();
+      allow read: if isVerifiedUser();
 
-      allow create: if isTrack1Ops() &&
+      allow create: if isVerifiedUser() &&
+                       isTrack1Ops() &&
                        isValidPreventiveSchedule(request.resource.data);
 
-      allow update: if isTrack1Ops() &&
+      allow update: if isVerifiedUser() &&
+                       isTrack1Ops() &&
                        isValidPreventiveSchedule(request.resource.data) &&
                        areImmutableFieldsUnchanged(['id', 'createdAt']);
 
@@ -669,12 +733,14 @@ service cloud.firestore {
 
     // 4B. Stores Inventory (Track 1 Ops write-only)
     match /storesInventory/{itemId} {
-      allow read: if isAuthenticated();
+      allow read: if isVerifiedUser();
 
-      allow create: if isTrack1Ops() &&
+      allow create: if isVerifiedUser() &&
+                       isTrack1Ops() &&
                        isValidStoresInventoryItem(request.resource.data);
 
-      allow update: if isTrack1Ops() &&
+      allow update: if isVerifiedUser() &&
+                       isTrack1Ops() &&
                        isValidStoresInventoryItem(request.resource.data) &&
                        areImmutableFieldsUnchanged(['id']);
 
@@ -683,12 +749,14 @@ service cloud.firestore {
 
     // 4C. Campus Assets Lifecycle Ledger (Track 1 Ops write-only)
     match /campusAssets/{assetId} {
-      allow read: if isAuthenticated();
+      allow read: if isVerifiedUser();
 
-      allow create: if isTrack1Ops() &&
+      allow create: if isVerifiedUser() &&
+                       isTrack1Ops() &&
                        isValidCampusAsset(request.resource.data);
 
-      allow update: if isTrack1Ops() &&
+      allow update: if isVerifiedUser() &&
+                       isTrack1Ops() &&
                        isValidCampusAsset(request.resource.data) &&
                        areImmutableFieldsUnchanged(['id']);
 
@@ -696,18 +764,20 @@ service cloud.firestore {
     }
 
     // 5. Track 2 — Strictly Isolated Grievances
-    // NEVER accessible to Track 1 operational roles.
+    // NEVER accessible to Track 1 operational roles; requires verified non-anonymous auth.
     match /isolatedGrievances/{grievanceId} {
-      allow read: if isAuthenticated() &&
+      allow read: if isVerifiedUser() &&
+                     isNonAnonymous() &&
                      !isTrack1Ops() &&
                      (isGrievanceOfficer() || isDocReporter());
 
-      // Any authenticated user (including Anonymous auth) can file a grievance.
-      allow create: if isAuthenticated() &&
+      allow create: if isVerifiedUser() &&
+                       isNonAnonymous() &&
                        isValidIsolatedGrievance(request.resource.data) &&
                        reporterUidUnchanged();
 
-      allow update: if isAuthenticated() &&
+      allow update: if isVerifiedUser() &&
+                       isNonAnonymous() &&
                        !isTrack1Ops() &&
                        isValidIsolatedGrievance(request.resource.data) &&
                        areImmutableFieldsUnchanged([

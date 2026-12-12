@@ -43,6 +43,7 @@ const OPS_TABS = [
 
 export default function CampusOpsWorkspace({
   currentRole,
+  authUser,
   tickets,
   setTickets,
   schedules,
@@ -191,7 +192,8 @@ export default function CampusOpsWorkspace({
       repairCountAtReport: repairCount,
       title: `${selectedAssetObj.type} issue in ${selectedRoomObj.room}`,
       description: faultDesc.trim(),
-      reporter: currentRole.label,
+      reporter: authUser?.displayName || authUser?.email || currentRole.label,
+      reporterUid: authUser?.uid || '',
       affectedCount: 1,
       urgency: aiProposal.urgency,
       primaryDept: aiProposal.primaryDept,

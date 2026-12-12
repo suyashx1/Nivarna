@@ -57,18 +57,17 @@ cp .env.example .env.local
 npm run dev
 ```
 
-### Connecting Auth0 & Live Firebase
+### Connecting Firebase Auth, Firestore & Storage
 
-1. **Auth0 (Sign-In & Sign-Up):**
-   - Set up an Auth0 SPA application (`auth0 login` then `auth0 qs setup --app --type spa --framework react --build-tool vite --port 5173`, or create an SPA in Auth0 Dashboard).
-   - Add `http://localhost:5173` and `https://nivarna.vercel.app` to **Allowed Callback URLs**, **Allowed Logout URLs**, and **Allowed Web Origins**.
-   - Enable Google / Database / Passwordless (Email/Phone) connections in **Auth0 Dashboard → Authentication**.
-   - Set `VITE_AUTH0_DOMAIN` and `VITE_AUTH0_CLIENT_ID` in `.env` (and **Vercel → Project Settings → Environment Variables**).
+1. **Firebase Authentication (`Email/Password` + `Google`):**
+   - Enable **Email/Password** and **Google** providers in **Firebase Console → Authentication → Sign-in method**.
+   - Under **Authentication → Settings → Authorized domains**, ensure `localhost` and `nivarna.vercel.app` are listed.
+   - New Email/Password sign-ups verify the `emailRegistry` collection in Firestore first so duplicate accounts are redirected to **Sign In**, and require email verification before entering.
 
-2. **Firebase (Firestore & Storage):**
+2. **Firebase Firestore & Storage Rules:**
    - Log in to Firebase CLI (`npx -y firebase-tools@latest login`) and select/create your project (`npx -y firebase-tools@latest use <PROJECT_ID>`).
    - Deploy rules (`npx -y firebase-tools@latest deploy --only firestore,storage`).
-   - Add `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_STORAGE_BUCKET`, `VITE_FIREBASE_MESSAGING_SENDER_ID`, and `VITE_FIREBASE_APP_ID` to `.env` and Vercel.
+   - Add `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_STORAGE_BUCKET`, `VITE_FIREBASE_MESSAGING_SENDER_ID`, and `VITE_FIREBASE_APP_ID` to `.env` and **Vercel → Project Settings → Environment Variables**.
 
 | Command | Description |
 | :--- | :--- |

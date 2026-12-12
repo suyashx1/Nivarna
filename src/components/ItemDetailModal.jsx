@@ -1,7 +1,7 @@
 import React from 'react';
 import { X, MapPin, Clock, User, Mail, CheckCircle2, ShieldAlert } from 'lucide-react';
 
-export default function ItemDetailModal({ item, onClose, onMarkClaimed }) {
+export default function ItemDetailModal({ item, canManage = false, onClose, onMarkClaimed }) {
   if (!item) return null;
 
   const isClaimed = item.status === 'claimed';
@@ -113,13 +113,19 @@ export default function ItemDetailModal({ item, onClose, onMarkClaimed }) {
                     : 'Is this yours? Verify an identifying detail to claim pickup.'}
                 </span>
               </div>
-              <button
-                type="button"
-                onClick={() => onMarkClaimed(item.id)}
-                className="shrink-0 rounded-xl bg-gradient-to-r from-cyan-400 to-emerald-400 px-4 py-2 text-xs font-bold text-slate-950 shadow-lg shadow-cyan-500/20 transition hover:brightness-110"
-              >
-                {item.type === 'lost' ? 'I Found This — Mark Match' : 'Claim This Item'}
-              </button>
+              {canManage ? (
+                <button
+                  type="button"
+                  onClick={() => onMarkClaimed(item.id)}
+                  className="shrink-0 rounded-xl bg-gradient-to-r from-cyan-400 to-emerald-400 px-4 py-2 text-xs font-bold text-slate-950 shadow-lg shadow-cyan-500/20 transition hover:brightness-110"
+                >
+                  {item.type === 'lost' ? 'I Found This — Mark Match' : 'Claim This Item'}
+                </button>
+              ) : (
+                <span className="shrink-0 rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-[11px] text-slate-300">
+                  Contact desk or owner to verify claim
+                </span>
+              )}
             </div>
           )}
         </div>

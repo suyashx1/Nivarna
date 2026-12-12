@@ -3,7 +3,7 @@ import { X, Upload, Sparkles } from 'lucide-react';
 import { CAMPUS_ZONES, ITEM_CATEGORIES } from '../data/mockCampusData';
 import { uploadCampusImage } from '../services/firebaseStore';
 
-export default function ReportModal({ isOpen, initialPrefill, onClose, onSubmit }) {
+export default function ReportModal({ isOpen, initialPrefill, authUser, onClose, onSubmit }) {
   const [type, setType] = useState('lost');
   const [title, setTitle] = useState('');
   const [category, setCategory] = useState('Bottles & Gear');
@@ -26,7 +26,7 @@ export default function ReportModal({ isOpen, initialPrefill, onClose, onSubmit 
     setZone(initialPrefill?.zone || CAMPUS_ZONES[0].name);
     setSpotDetail(initialPrefill?.spotDetail || '');
     setDescription(initialPrefill?.description || '');
-    setReporterName('');
+    setReporterName(authUser?.displayName || '');
     setContactHint('');
     setImagePreview('');
     setSelectedFile(null);
@@ -50,7 +50,8 @@ export default function ReportModal({ isOpen, initialPrefill, onClose, onSubmit 
     let finalImage = imagePreview || undefined;
     try {
       if (selectedFile) {
-        finalImage = await uploadCampusImage(selectedFile, 'lostFound/uploads');
+        const folder = authUser?.uid ? `lostFound/${authUser.uid}` : 'lostFound/uploads';
+        finalImage = await uploadCampusImage(selectedFile, folder);
       }
     } catch {
       // keep preview fallback
