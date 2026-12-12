@@ -116,6 +116,16 @@ export default function App() {
     showToast('All demo tracks restored to defaults.');
   };
 
+  const handleUpvoteOpsTicket = (ticketId) => {
+    setOpsState((prev) => ({
+      ...prev,
+      tickets: prev.tickets.map((t) =>
+        t.id === ticketId ? { ...t, affectedCount: t.affectedCount + 1 } : t
+      ),
+    }));
+    showToast(`+1 added to ${ticketId} — priority escalated!`);
+  };
+
   const updateOpsField = (field) => (updater) => {
     setOpsState((prev) => ({
       ...prev,
@@ -159,11 +169,13 @@ export default function App() {
         {activeSection === 'ai' && (
           <AiChatHero
             items={items}
+            opsTickets={opsState.tickets}
             prefillPrompt={prefillPrompt}
             onClearPrefill={() => setPrefillPrompt('')}
             onInspectItem={setInspectedItem}
             onOpenReportWithPrefill={handleOpenReport}
-            onOpenMatches={() => setActiveSection('matches')}
+            onUpvoteOpsTicket={handleUpvoteOpsTicket}
+            onNavigateSection={setActiveSection}
           />
         )}
 

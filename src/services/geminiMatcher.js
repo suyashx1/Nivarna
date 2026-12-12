@@ -1,12 +1,14 @@
 /**
- * Nivarna — Gemini API Keyword Extraction & Firebase Matching Stub (Frontend-Only)
+ * Nivarna — Unified AI Helpdesk Router, Gemini Keyword Extraction & Matching Stub
  *
- * TODO (Backend Integration):
- * Replace `extractKeywordsWithGemini` and `matchPromptAgainstCampusItems` with a
- * call to your Firebase Cloud Function / backend endpoint that invokes the Google
- * Gemini API (e.g., gemini-2.5-flash with structured JSON output) to extract
- * keywords/attributes and query Firestore vector/keyword indexes.
+ * Preserves Lost & Found matching (`matchPromptAgainstCampusItems`) and extends it
+ * across the General College Helpdesk pillars from the JanaSetu Master Workflow:
+ *  - Track 1: Campus Operations, Maintenance Faults & Two-Register Approvals
+ *  - Track 2: Confidential & True Anonymous Student Grievances (Strictly Isolated)
+ *  - Lost & Found: Campus Item Recovery
  */
+
+import { proposeAiTriage } from './campusOpsEngine';
 
 const STOP_WORDS = new Set([
   'a', 'an', 'the', 'in', 'on', 'at', 'by', 'near', 'around', 'from', 'inside',
@@ -45,7 +47,7 @@ const ZONE_ALIASES = [
 function normalizeText(text) {
   return String(text || '')
     .toLowerCase()
-    .replace(/[^\w\s-]/g, ' ')
+    .replace(/[^\w\s#-]/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
 }
@@ -59,10 +61,6 @@ function expandTokenWithSynonyms(token) {
   return [token];
 }
 
-/**
- * Simulates Gemini API structured keyword extraction from natural-language user prompts.
- * @param {string} prompt
- */
 export function extractKeywordsWithGemini(prompt) {
   const normalized = normalizeText(prompt);
   const words = normalized ? normalized.split(' ') : [];
@@ -91,7 +89,6 @@ export function extractKeywordsWithGemini(prompt) {
       !['found', 'lost', 'missing', 'misplaced', 'dropped', 'spotted'].includes(word)
   );
 
-  // Identify primary object noun if present in synonym groups
   let primaryItem = null;
   for (const token of meaningfulTokens) {
     const group = expandTokenWithSynonyms(token);
@@ -120,11 +117,6 @@ export function extractKeywordsWithGemini(prompt) {
   };
 }
 
-/**
- * Compares extracted Gemini keywords against mock Firebase campus items.
- * @param {string} prompt
- * @param {Array<object>} items
- */
 export function matchPromptAgainstCampusItems(prompt, items = []) {
   const extracted = extractKeywordsWithGemini(prompt);
 
@@ -133,7 +125,7 @@ export function matchPromptAgainstCampusItems(prompt, items = []) {
       extracted,
       matches: [],
       aiReply:
-        'Tell me a little more about the item—such as what it is, its color, or the campus building where you saw or lost it.',
+        'Tell me a little more—you can ask about a campus maintenance fix, file a confidential grievance, or search for a lost or found item.',
     };
   }
 
@@ -147,7 +139,6 @@ export function matchPromptAgainstCampusItems(prompt, items = []) {
       const matchedKeywords = new Set();
       let matchedPrimaryItem = false;
 
-      // 1. Primary object / synonym matching (strongest signal)
       if (extracted.primaryItem) {
         const synonyms = expandTokenWithSynonyms(extracted.primaryItem);
         const hit = synonyms.find((syn) => haystack.includes(syn));
@@ -158,7 +149,6 @@ export function matchPromptAgainstCampusItems(prompt, items = []) {
         }
       }
 
-      // 2. Token overlap (excluding pure zone words already scored separately)
       for (const token of extracted.tokens) {
         const synonyms = expandTokenWithSynonyms(token);
         const hit = synonyms.find((syn) => haystack.includes(syn));
@@ -168,25 +158,21 @@ export function matchPromptAgainstCampusItems(prompt, items = []) {
         }
       }
 
-      // 3. Zone match boost
       if (extracted.zone && item.zone.toLowerCase() === extracted.zone.toLowerCase()) {
         score += 24;
         matchedKeywords.add(item.zone);
       }
 
-      // 4. Complementary Lost <-> Found intent boost
       if (extracted.intent === 'found' && item.type === 'lost') {
         score += 14;
       } else if (extracted.intent === 'lost' && item.type === 'found') {
         score += 14;
       }
 
-      // Penalize candidates that miss the primary requested object type when one was specified
       if (extracted.primaryItem && !matchedPrimaryItem) {
         score = Math.min(score, 35);
       }
 
-      // Cap raw score and map to realistic 0..98% confidence
       const confidence = Math.min(98, Math.round(score));
 
       return {
@@ -235,9 +221,84 @@ export function matchPromptAgainstCampusItems(prompt, items = []) {
 }
 
 /**
- * Simulates async Gemini API + Firebase query latency for realistic UI feedback.
+ * Unified General College Helpdesk AI Router (Lost & Found + Track 1 Ops + Track 2 Grievances).
  */
-export async function runAiCampusSearch(prompt, items) {
-  await new Promise((resolve) => setTimeout(resolve, 680));
-  return matchPromptAgainstCampusItems(prompt, items);
+export function runUnifiedHelpdeskAi(prompt, { items = [], opsTickets = [] } = {}) {
+  const normalized = normalizeText(prompt);
+  const extracted = extractKeywordsWithGemini(prompt);
+
+  // 1. Check Track 2: Confidential Student Grievance intents (strictly isolated)
+  if (
+    /\b(grievance|harass|ragging|bully|misconduct|discriminat|retaliat|anonymous|posh|icc|ugc|ombuds|warden|misbehave|assault|abuse)\b/.test(
+      normalized
+    )
+  ) {
+    return {
+      domain: 'track2',
+      extracted: { ...extracted, intent: 'grievance' },
+      matches: [],
+      opsMatches: [],
+      triageProposal: null,
+      aiReply:
+        'This sounds like a sensitive student grievance. Track 2 is strictly isolated from general maintenance dashboards—you can submit with Protected Identity or True Anonymous mode (EXIF stripped + 16-character receipt code) with automatic Conflict-of-Interest routing.',
+    };
+  }
+
+  // 2. Check Track 1: Campus Operations, Maintenance, Fixes, Approvals
+  const isOpsQuery =
+    /\b(fan|toilet|seat|flush|tap|pipe|leak|broken|crack|spark|light|led|ac|hvac|bench|projector|washroom|wall|ceiling|repair|fix|mainten|approval|#660|ops-|register|stores|bulk|inspection|tod-fod|malba|complaint)\b/.test(
+      normalized
+    );
+
+  if (isOpsQuery && !extracted.primaryItem) {
+    const tokens = extracted.tokens.filter((t) => t.length > 2);
+    const opsMatches = opsTickets
+      .map((ticket) => {
+        const hay = normalizeText(
+          `${ticket.id} ${ticket.approvalId || ''} ${ticket.title} ${ticket.description} ${ticket.block} ${ticket.floor} ${ticket.room} ${ticket.assetType} ${ticket.primaryDept} ${ticket.supportingDepts.join(' ')}`
+        );
+        const hits = tokens.filter((t) => hay.includes(t));
+        return { ticket, hits };
+      })
+      .filter((entry) => entry.hits.length >= 2 || /#660|ops-660|ops-661|ops-658/.test(normalized))
+      .sort((a, b) => b.hits.length - a.hits.length)
+      .slice(0, 2);
+
+    const triageProposal = proposeAiTriage(prompt, '');
+
+    if (opsMatches.length > 0) {
+      const top = opsMatches[0].ticket;
+      return {
+        domain: 'track1',
+        extracted: { ...extracted, intent: 'campus-ops' },
+        matches: [],
+        opsMatches,
+        triageProposal,
+        aiReply: `I found ${opsMatches.length} active Track 1 maintenance/project ${opsMatches.length === 1 ? 'record' : 'records'} (${top.id}${top.approvalId ? ` · Approval ${top.approvalId}` : ''}). You can "+1" if you're affected or inspect its workflow:`,
+      };
+    }
+
+    return {
+      domain: 'track1',
+      extracted: { ...extracted, intent: 'campus-ops' },
+      matches: [],
+      opsMatches: [],
+      triageProposal,
+      aiReply: `I ran Assistive AI Triage for your campus maintenance issue: ${triageProposal.primaryDept}${triageProposal.supportingDepts.length ? ` + ${triageProposal.supportingDepts.join(' + ')}` : ''} (${triageProposal.urgency} · ${triageProposal.requiresTwoRegisterPathB ? 'Path B Two-Register' : 'Path A Fast Track'}). Open Campus Ops to check duplicates and submit:`,
+    };
+  }
+
+  // 3. Default / Lost & Found Item Recovery
+  const lf = matchPromptAgainstCampusItems(prompt, items);
+  return {
+    domain: 'lost_found',
+    ...lf,
+    opsMatches: [],
+    triageProposal: null,
+  };
+}
+
+export async function runAiCampusSearch(prompt, items, opsTickets = []) {
+  await new Promise((resolve) => setTimeout(resolve, 650));
+  return runUnifiedHelpdeskAi(prompt, { items, opsTickets });
 }

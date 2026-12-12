@@ -17,12 +17,12 @@ import {
 import { USER_ROLES } from '../data/campusOpsData';
 
 const NAV_ITEMS = [
-  { id: 'ai', label: 'AI Finder', icon: Bot, group: 'Lost & Found' },
-  { id: 'matches', label: 'Matches', icon: GitCompareArrows, group: 'Lost & Found' },
-  { id: 'browse', label: 'Items', icon: LayoutGrid, group: 'Lost & Found' },
-  { id: 'zones', label: 'Zones', icon: MapPin, group: 'Lost & Found' },
+  { id: 'ai', label: 'AI Helpdesk', icon: Bot, group: 'General College AI' },
   { id: 'ops', label: 'Campus Ops', icon: Wrench, group: 'Track 1 · Maintenance' },
   { id: 'grievances', label: 'Grievances', icon: Lock, group: 'Track 2 · Isolated' },
+  { id: 'matches', label: 'Matches', icon: GitCompareArrows, group: 'Lost & Found' },
+  { id: 'browse', label: 'Lost/Found', icon: LayoutGrid, group: 'Lost & Found' },
+  { id: 'zones', label: 'Zones', icon: MapPin, group: 'Campus Directory' },
 ];
 
 export default function Navbar({
@@ -76,7 +76,7 @@ export default function Navbar({
                 </span>
               </div>
               <p className="hidden text-[10px] text-slate-400 sm:block">
-                Lost &amp; Found · Ops · Grievances
+                College Helpdesk · Ops · Grievances
               </p>
             </div>
           </button>

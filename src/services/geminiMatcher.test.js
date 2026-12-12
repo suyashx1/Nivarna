@@ -1,7 +1,12 @@
 import { describe, it, expect } from 'vitest';
-import { extractKeywordsWithGemini, matchPromptAgainstCampusItems } from './geminiMatcher';
+import {
+  extractKeywordsWithGemini,
+  matchPromptAgainstCampusItems,
+  runUnifiedHelpdeskAi,
+} from './geminiMatcher';
 import { createCampusItem } from './firebaseStore';
 import { INITIAL_ITEMS } from '../data/mockCampusData';
+import { INITIAL_OPS_TICKETS } from '../data/campusOpsData';
 
 describe('geminiMatcher', () => {
   it('extracts intent, color, item, and zone from a found-bottle prompt', () => {
@@ -39,6 +44,25 @@ describe('geminiMatcher', () => {
     const result = matchPromptAgainstCampusItems('hello', INITIAL_ITEMS);
     expect(result.matches).toEqual([]);
     expect(result.aiReply.toLowerCase()).toContain('tell me');
+  });
+
+  it('routes maintenance complaints in unified helpdesk AI to Track 1 ops tickets', () => {
+    const res = runUnifiedHelpdeskAi('Washroom toilet seat cracked in Block B Floor 2', {
+      items: INITIAL_ITEMS,
+      opsTickets: INITIAL_OPS_TICKETS,
+    });
+    expect(res.domain).toBe('track1');
+    expect(res.opsMatches.length).toBeGreaterThan(0);
+    expect(res.opsMatches[0].ticket.id).toBe('OPS-660');
+  });
+
+  it('routes sensitive harassment or ragging prompts to Track 2 isolated grievance vault', () => {
+    const res = runUnifiedHelpdeskAi('How do I file an anonymous harassment grievance?', {
+      items: INITIAL_ITEMS,
+      opsTickets: INITIAL_OPS_TICKETS,
+    });
+    expect(res.domain).toBe('track2');
+    expect(res.aiReply.toLowerCase()).toContain('isolated');
   });
 });
 

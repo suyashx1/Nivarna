@@ -11,21 +11,31 @@ import {
   CheckCircle2,
   ArrowUpRight,
   Cpu,
-  Database,
   PlusCircle,
   SearchCheck,
-  RotateCcw,
+  Wrench,
+  Lock,
+  ThumbsUp,
+  Search,
 } from 'lucide-react';
-import { QUICK_PROMPTS } from '../data/mockCampusData';
 import { runAiCampusSearch } from '../services/geminiMatcher';
+
+const HELPDESK_QUICK_PROMPTS = [
+  'I found a blue bottle near the Main Library',
+  'Washroom toilet seat cracked in Block B Floor 2',
+  'Ceiling fan inside false ceiling is sparking',
+  'How do I file an anonymous harassment grievance?',
+];
 
 export default function AiChatHero({
   items,
+  opsTickets = [],
   prefillPrompt,
   onClearPrefill,
   onInspectItem,
   onOpenReportWithPrefill,
-  onOpenMatches,
+  onUpvoteOpsTicket,
+  onNavigateSection,
 }) {
   const [prompt, setPrompt] = useState('');
   const [attachedPreview, setAttachedPreview] = useState(null);
@@ -74,22 +84,25 @@ export default function AiChatHero({
     }
 
     setIsAnalyzing(true);
-    setPipelineStage('Gemini API extracting keywords...');
+    setPipelineStage('Nivarna AI extracting intent & campus keywords...');
 
     const stageTimer = setTimeout(() => {
-      setPipelineStage('Comparing keywords against campus Firebase records...');
-    }, 320);
+      setPipelineStage('Routing across Helpdesk, Ops & Lost/Found indexes...');
+    }, 300);
 
     try {
-      const result = await runAiCampusSearch(queryText, items);
+      const result = await runAiCampusSearch(queryText, items, opsTickets);
       clearTimeout(stageTimer);
 
       const botMsg = {
         id: `a-${Date.now()}`,
         role: 'assistant',
+        domain: result.domain,
         text: result.aiReply,
         extracted: result.extracted,
         matches: result.matches,
+        opsMatches: result.opsMatches || [],
+        triageProposal: result.triageProposal,
         sourcePrompt: queryText,
       };
       setMessages((prev) => [...prev, botMsg]);
@@ -111,31 +124,15 @@ export default function AiChatHero({
 
   return (
     <section className="mx-auto flex w-full max-w-5xl flex-col px-4 pb-12 pt-6 sm:px-6 sm:pt-10">
-      {/* Hero Intro (expands when fresh, compacts smoothly once chatting) */}
+      {/* Hero Intro */}
       <div
         className={`mx-auto w-full text-center transition-all duration-300 ${
-          hasConversation ? 'mb-6 max-w-3xl' : 'mb-8 max-w-3xl pt-4 sm:pt-8'
+          hasConversation ? 'mb-6 max-w-3xl' : 'mb-8 max-w-3xl pt-3 sm:pt-6'
         }`}
       >
-        <div className="mb-4 flex flex-wrap items-center justify-center gap-2">
-          <div className="inline-flex items-center gap-2 rounded-full border border-cyan-400/25 bg-cyan-500/10 px-3.5 py-1 text-xs font-medium text-cyan-200 shadow-sm">
-            <Sparkles className="h-3.5 w-3.5 text-cyan-300" />
-            <span>Nivarna AI Finder · Keyword Match Engine</span>
-          </div>
-          {hasConversation && (
-            <button
-              type="button"
-              onClick={() => {
-                setMessages([]);
-                setPrompt('');
-                setAttachedPreview(null);
-              }}
-              className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-3 py-1 text-xs font-medium text-slate-300 transition hover:border-cyan-400/40 hover:text-cyan-200"
-            >
-              <RotateCcw className="h-3 w-3" />
-              <span>New Chat</span>
-            </button>
-          )}
+        <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-cyan-400/25 bg-cyan-500/10 px-3.5 py-1 text-xs font-medium text-cyan-200 shadow-sm">
+          <Sparkles className="h-3.5 w-3.5 text-cyan-300" />
+          <span>Nivarna AI · General College Helpdesk &amp; Operations</span>
         </div>
 
         <h1
@@ -143,19 +140,17 @@ export default function AiChatHero({
             hasConversation ? 'text-2xl sm:text-3xl' : 'text-3xl sm:text-5xl'
           }`}
         >
-          Found or lost something on campus?{' '}
+          Fixes, complaints, grievances, or lost gear—{' '}
           <span className="bg-gradient-to-r from-cyan-300 via-indigo-300 to-emerald-300 bg-clip-text text-transparent">
-            Just ask Nivarna.
+            just ask Nivarna.
           </span>
         </h1>
 
         {!hasConversation && (
           <p className="mx-auto mt-4 max-w-2xl text-sm leading-relaxed text-slate-300 sm:text-base">
-            Describe what you found or lost in plain English—for example,{' '}
-            <span className="font-medium text-cyan-200">
-              “I found a blue bottle near the Main Library”
-            </span>
-            . Gemini extracts keywords and checks our Firebase campus log for instant matches.
+            Your unified college helpdesk. Report a broken fan or washroom leak, check two-register
+            approvals, get confidential grievance guidance, or match lost &amp; found items across
+            campus.
           </p>
         )}
       </div>
@@ -196,15 +191,19 @@ export default function AiChatHero({
                   </div>
                 ) : (
                   <div className="space-y-4">
-                    {/* Simulated Gemini Keyword Extraction Bar */}
+                    {/* Keyword Extraction Chips */}
                     {msg.extracted && (
                       <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-white/10 bg-[#070B16]/80 px-3 py-2">
                         <span className="mr-1 inline-flex items-center gap-1 font-mono text-[11px] font-semibold uppercase tracking-wider text-cyan-300">
                           <Cpu className="h-3.5 w-3.5" />
-                          Gemini Keywords:
+                          Gemini Routing:
                         </span>
                         <span className="rounded-md bg-indigo-500/20 px-2 py-0.5 font-mono text-[11px] font-medium text-indigo-200 ring-1 ring-indigo-400/30">
-                          intent:{msg.extracted.intent}
+                          {msg.domain === 'track1'
+                            ? 'track1:campus-ops'
+                            : msg.domain === 'track2'
+                              ? 'track2:grievance'
+                              : `intent:${msg.extracted.intent}`}
                         </span>
                         {msg.extracted.keywords.map((kw) => (
                           <span
@@ -221,8 +220,112 @@ export default function AiChatHero({
                       {msg.text}
                     </p>
 
-                    {/* Match Results Cards */}
-                    {msg.matches && msg.matches.length > 0 ? (
+                    {/* Track 2: Isolated Grievance Routing Card */}
+                    {msg.domain === 'track2' && (
+                      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-rose-400/30 bg-rose-500/10 p-4">
+                        <div className="space-y-1">
+                          <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-rose-200">
+                            <Lock className="h-3.5 w-3.5" />
+                            Strictly Isolated Channel · Protected ID or True Anonymous
+                          </p>
+                          <p className="text-xs text-slate-300">
+                            EXIF/metadata stripped · 16-char receipt code · COI exclusion · UGC/POSH clocks
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => onNavigateSection('grievances')}
+                          className="inline-flex items-center gap-1.5 rounded-xl bg-rose-500 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-rose-400"
+                        >
+                          Open Grievance Vault
+                          <ArrowUpRight className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    )}
+
+                    {/* Track 1: Existing Ops Ticket Matches */}
+                    {msg.domain === 'track1' && msg.opsMatches.length > 0 && (
+                      <div className="space-y-3">
+                        {msg.opsMatches.map(({ ticket }) => (
+                          <div
+                            key={ticket.id}
+                            className="rounded-2xl border border-cyan-400/30 bg-[#070B16]/85 p-4"
+                          >
+                            <div className="flex flex-wrap items-start justify-between gap-2">
+                              <div>
+                                <div className="flex flex-wrap items-center gap-1.5 font-mono text-[11px]">
+                                  <span className="rounded bg-indigo-500/20 px-2 py-0.5 text-indigo-200">
+                                    {ticket.id}
+                                  </span>
+                                  <span className="rounded bg-cyan-500/15 px-2 py-0.5 text-cyan-200">
+                                    {ticket.path}
+                                  </span>
+                                  {ticket.approvalId && (
+                                    <span className="rounded bg-emerald-500/20 px-2 py-0.5 text-emerald-300">
+                                      Approval {ticket.approvalId}
+                                    </span>
+                                  )}
+                                </div>
+                                <h3 className="mt-1.5 font-display text-base font-bold text-white">
+                                  {ticket.title}
+                                </h3>
+                                <p className="mt-1 text-xs text-slate-300">
+                                  {ticket.block} · {ticket.floor} · {ticket.room} · Stage: {ticket.stage}
+                                </p>
+                              </div>
+
+                              <div className="flex flex-wrap gap-2">
+                                <button
+                                  type="button"
+                                  onClick={() => onUpvoteOpsTicket?.(ticket.id)}
+                                  className="inline-flex items-center gap-1.5 rounded-xl border border-amber-400/35 bg-amber-500/15 px-3 py-1.5 text-xs font-semibold text-amber-200 hover:bg-amber-500/25"
+                                >
+                                  <ThumbsUp className="h-3.5 w-3.5" />
+                                  Affected Too (+1 · {ticket.affectedCount})
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => onNavigateSection('ops')}
+                                  className="inline-flex items-center gap-1 rounded-xl bg-cyan-400 px-3 py-1.5 text-xs font-semibold text-slate-950"
+                                >
+                                  Open in Campus Ops
+                                  <ArrowUpRight className="h-3.5 w-3.5" />
+                                </button>
+                              </div>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
+                    {/* Track 1: New Fault AI Triage Proposal */}
+                    {msg.domain === 'track1' && msg.opsMatches.length === 0 && msg.triageProposal && (
+                      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-400/30 bg-emerald-500/10 p-4">
+                        <div className="space-y-1 text-xs">
+                          <p className="font-bold text-emerald-200">
+                            Proposed Dept: {msg.triageProposal.primaryDept}
+                            {msg.triageProposal.supportingDepts.length
+                              ? ` + ${msg.triageProposal.supportingDepts.join(' + ')}`
+                              : ''}{' '}
+                            · {msg.triageProposal.urgency}
+                          </p>
+                          <p className="text-slate-300">
+                            Zero-QR Directory checks for room duplicates before creating a ticket.
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => onNavigateSection('ops')}
+                          className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-cyan-400 to-indigo-500 px-3.5 py-2 text-xs font-semibold text-slate-950"
+                        >
+                          Report in Campus Ops
+                          <ArrowUpRight className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    )}
+
+                    {/* Lost & Found: Match Results Cards (preserved!) */}
+                    {msg.domain === 'lost_found' && msg.matches && msg.matches.length > 0 && (
                       <div className="grid gap-3.5 sm:grid-cols-1">
                         {msg.matches.map(({ item, confidence, matchedKeywords, isOppositeReport }) => (
                           <div
@@ -230,12 +333,11 @@ export default function AiChatHero({
                             className="group relative overflow-hidden rounded-2xl border border-white/15 bg-gradient-to-br from-slate-900/90 to-[#0B1224] p-3.5 transition hover:border-cyan-400/45 sm:p-4"
                           >
                             <div className="flex flex-col gap-4 sm:flex-row">
-                              {/* Item Image */}
                               <div className="relative h-36 w-full shrink-0 overflow-hidden rounded-xl border border-white/10 bg-[#070B16] sm:h-32 sm:w-44">
                                 <img
                                   src={item.image}
                                   alt={item.title}
-                                  className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+                                  className="h-full w-full object-contain p-1.5 transition duration-300 group-hover:scale-105"
                                 />
                                 <span
                                   className={`absolute left-2 top-2 rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider shadow ${
@@ -248,7 +350,6 @@ export default function AiChatHero({
                                 </span>
                               </div>
 
-                              {/* Item Details */}
                               <div className="flex flex-1 flex-col justify-between gap-2">
                                 <div>
                                   <div className="flex flex-wrap items-start justify-between gap-2">
@@ -314,26 +415,39 @@ export default function AiChatHero({
                           </div>
                         ))}
                       </div>
-                    ) : (
+                    )}
+
+                    {/* Lost & Found: No match fallback */}
+                    {msg.domain === 'lost_found' && (!msg.matches || msg.matches.length === 0) && (
                       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-dashed border-white/15 bg-white/[0.02] p-3.5">
                         <span className="text-xs text-slate-300">
-                          Want to log this item so our AI notifies matching students?
+                          Want to log this lost/found item or report a campus facility fault?
                         </span>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            onOpenReportWithPrefill({
-                              type: msg.extracted?.intent === 'found' ? 'found' : 'lost',
-                              zone: msg.extracted?.zone || 'Main Library',
-                              color: msg.extracted?.colors?.[0] || '',
-                              description: msg.sourcePrompt || '',
-                            })
-                          }
-                          className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-cyan-400 to-indigo-500 px-3.5 py-2 text-xs font-semibold text-slate-950 transition hover:brightness-110"
-                        >
-                          <PlusCircle className="h-3.5 w-3.5" />
-                          Publish Item Report
-                        </button>
+                        <div className="flex flex-wrap gap-2">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              onOpenReportWithPrefill({
+                                type: msg.extracted?.intent === 'found' ? 'found' : 'lost',
+                                zone: msg.extracted?.zone || 'Main Library',
+                                color: msg.extracted?.colors?.[0] || '',
+                                description: msg.sourcePrompt || '',
+                              })
+                            }
+                            className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-cyan-400 to-indigo-500 px-3.5 py-2 text-xs font-semibold text-slate-950 transition hover:brightness-110"
+                          >
+                            <PlusCircle className="h-3.5 w-3.5" />
+                            Report Lost / Found
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => onNavigateSection('ops')}
+                            className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3.5 py-2 text-xs font-semibold text-slate-200 hover:border-cyan-400/40"
+                          >
+                            <Wrench className="h-3.5 w-3.5 text-cyan-300" />
+                            Report Campus Fault
+                          </button>
+                        </div>
                       </div>
                     )}
                   </div>
@@ -348,7 +462,6 @@ export default function AiChatHero({
             </div>
           ))}
 
-          {/* Live AI Thinking Indicator */}
           {isAnalyzing && (
             <div className="animate-fade-up flex items-start gap-3">
               <div className="mt-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-cyan-400/40 bg-cyan-500/20 text-cyan-300">
@@ -359,16 +472,6 @@ export default function AiChatHero({
                   <span className="inline-flex h-2.5 w-2.5 animate-ping rounded-full bg-cyan-400" />
                   <span className="font-medium">{pipelineStage}</span>
                 </div>
-                <div className="mt-2 flex items-center gap-4 font-mono text-[11px] text-slate-400">
-                  <span className="inline-flex items-center gap-1">
-                    <Cpu className="h-3.5 w-3.5 text-cyan-400" />
-                    Gemini Keyword Sort
-                  </span>
-                  <span className="inline-flex items-center gap-1">
-                    <Database className="h-3.5 w-3.5 text-amber-400" />
-                    Firebase Compare (Mock)
-                  </span>
-                </div>
               </div>
             </div>
           )}
@@ -377,7 +480,7 @@ export default function AiChatHero({
         </div>
       )}
 
-      {/* Primary ChatGPT/Gemini Style Prompt Bar */}
+      {/* Primary AI Prompting Bar */}
       <div className="relative mx-auto w-full max-w-3xl">
         <div className="animate-pulse-border pointer-events-none absolute -inset-[1px] rounded-[26px] bg-gradient-to-r from-cyan-400/40 via-indigo-500/40 to-emerald-400/40 blur-[2px]" />
 
@@ -410,7 +513,7 @@ export default function AiChatHero({
             value={prompt}
             onChange={(e) => setPrompt(e.target.value)}
             onKeyDown={handleKeyDown}
-            placeholder='Try: "I found a blue bottle near the Main Library" or "Lost black AirPods in Engineering Block"...'
+            placeholder='Ask about anything: "Washroom toilet seat cracked in Block B", "I found a blue bottle near Main Library", or "How to file an anonymous grievance?"...'
             className="w-full resize-none bg-transparent px-1 py-1 text-sm text-white placeholder:text-slate-400 focus:outline-none sm:text-base"
           />
 
@@ -433,7 +536,7 @@ export default function AiChatHero({
               </button>
 
               <span className="hidden font-mono text-[11px] text-slate-500 sm:inline">
-                Enter to search · Shift+Enter for newline
+                Enter to route · Shift+Enter for newline
               </span>
             </div>
 
@@ -443,15 +546,15 @@ export default function AiChatHero({
               disabled={!prompt.trim() || isAnalyzing}
               className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-cyan-400 via-sky-400 to-indigo-500 px-4 py-2 text-sm font-semibold text-slate-950 shadow-lg shadow-cyan-500/20 transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-45"
             >
-              <span>{isAnalyzing ? 'Matching...' : 'Ask Nivarna AI'}</span>
+              <span>{isAnalyzing ? 'Routing...' : 'Ask Nivarna AI'}</span>
               <Send className="h-4 w-4" />
             </button>
           </div>
         </div>
 
-        {/* Quick Try Prompt Chips */}
+        {/* Quick Try Prompt Chips covering all 3 pillars */}
         <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
-          {QUICK_PROMPTS.map((chip) => (
+          {HELPDESK_QUICK_PROMPTS.map((chip) => (
             <button
               key={chip}
               type="button"
@@ -465,49 +568,60 @@ export default function AiChatHero({
         </div>
       </div>
 
-      {/* Bottom Summary Strip (visible on clean home view) */}
+      {/* 3 College Helpdesk Pillar Cards */}
       {!hasConversation && (
-        <div className="mx-auto mt-10 grid w-full max-w-4xl grid-cols-1 gap-3 sm:grid-cols-3">
-          <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4 backdrop-blur-lg">
+        <div className="mx-auto mt-10 grid w-full max-w-5xl grid-cols-1 gap-3.5 sm:grid-cols-3">
+          <button
+            type="button"
+            onClick={() => onNavigateSection('ops')}
+            className="rounded-2xl border border-cyan-400/25 bg-cyan-500/[0.06] p-4 text-left backdrop-blur-lg transition hover:-translate-y-0.5 hover:border-cyan-400/50"
+          >
             <div className="flex items-center justify-between">
-              <span className="text-xs font-medium text-slate-400">1. Gemini Keyword Sort</span>
-              <Cpu className="h-4 w-4 text-cyan-300" />
+              <span className="text-xs font-semibold text-cyan-300">Track 1 · Maintenance &amp; Ops</span>
+              <Wrench className="h-4 w-4 text-cyan-300" />
             </div>
-            <p className="mt-1.5 text-sm font-semibold text-white">
-              Extracts item, color, zone &amp; intent
+            <p className="mt-1.5 font-display text-sm font-bold text-white">
+              Fixes, Inspections &amp; Approvals
             </p>
-            <p className="mt-1 text-xs text-slate-400">
-              Turns natural campus messages into structured search tokens.
+            <p className="mt-1 text-xs leading-relaxed text-slate-300">
+              Zero-QR fault reporting, +1 duplicates, Two-Register estimates (#660), 5-stage human
+              approvals &amp; live camera proof.
             </p>
-          </div>
-
-          <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4 backdrop-blur-lg">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-medium text-slate-400">2. Firebase Index Check</span>
-              <Database className="h-4 w-4 text-amber-300" />
-            </div>
-            <p className="mt-1.5 text-sm font-semibold text-white">
-              Compares against {items.length} campus logs
-            </p>
-            <p className="mt-1 text-xs text-slate-400">
-              Ranks lost-vs-found pairs by location &amp; descriptor overlap.
-            </p>
-          </div>
+          </button>
 
           <button
             type="button"
-            onClick={onOpenMatches}
-            className="rounded-2xl border border-emerald-400/25 bg-emerald-500/[0.07] p-4 text-left transition hover:border-emerald-400/50 hover:bg-emerald-500/[0.12]"
+            onClick={() => onNavigateSection('grievances')}
+            className="rounded-2xl border border-rose-400/25 bg-rose-500/[0.06] p-4 text-left backdrop-blur-lg transition hover:-translate-y-0.5 hover:border-rose-400/50"
           >
             <div className="flex items-center justify-between">
-              <span className="text-xs font-medium text-emerald-300">3. Matched Cases Ready</span>
-              <ArrowUpRight className="h-4 w-4 text-emerald-300" />
+              <span className="text-xs font-semibold text-rose-300">Track 2 · Isolated Vault</span>
+              <Lock className="h-4 w-4 text-rose-300" />
             </div>
-            <p className="mt-1.5 text-sm font-semibold text-white">
-              Instant photo &amp; handover details
+            <p className="mt-1.5 font-display text-sm font-bold text-white">
+              Confidential Student Grievances
             </p>
-            <p className="mt-1 text-xs text-emerald-200/80">
-              View live Lost ↔ Found paired cases →
+            <p className="mt-1 text-xs leading-relaxed text-slate-300">
+              Protected ID or True Anonymous 16-char receipt, COI-aware routing &amp; UGC/POSH
+              statutory compliance clocks.
+            </p>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onNavigateSection('matches')}
+            className="rounded-2xl border border-emerald-400/25 bg-emerald-500/[0.06] p-4 text-left backdrop-blur-lg transition hover:-translate-y-0.5 hover:border-emerald-400/50"
+          >
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-semibold text-emerald-300">Campus Lost &amp; Found AI</span>
+              <Search className="h-4 w-4 text-emerald-300" />
+            </div>
+            <p className="mt-1.5 font-display text-sm font-bold text-white">
+              Gemini Keyword Item Recovery
+            </p>
+            <p className="mt-1 text-xs leading-relaxed text-slate-300">
+              Instant Lost ↔ Found matching across {items.length} campus reports, item photos &amp;
+              building handover desks.
             </p>
           </button>
         </div>
