@@ -1,4 +1,18 @@
 {
+  "auth": {
+    "providers": {
+      "emailPassword": true,
+      "googleSignIn": {
+        "oAuthBrandDisplayName": "Nivarna",
+        "supportEmail": "suyashguptapc@gmail.com",
+        "authorizedRedirectUris": [
+          "https://nivarna-49ab5.firebaseapp.com/__/auth/handler",
+          "https://nivarna.vercel.app/__/auth/handler",
+          "http://localhost:5173/__/auth/handler"
+        ]
+      }
+    }
+  },
   "firestore": {
     "rules": "firestore.rules",
     "indexes": "firestore.indexes.json"
