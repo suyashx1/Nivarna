@@ -1,19 +1,24 @@
 /**
  * Nivarna — Frontend Mock Firebase Store
  *
- * Persists demo Lost/Found items and Matched Cases in localStorage so users can
- * report new items, claim matches, and immediately test AI matching in the UI.
- *
- * TODO (Backend Integration):
- * Swap these functions with Firebase v10+ Modular SDK calls:
- *   - getFirestore(app), collection(db, 'items'), addDoc, onSnapshot, updateDoc
- *   - getStorage(app), ref, uploadBytes, getDownloadURL
+ * Keeps Lost & Found + Track 1 Campus Operations separate from Track 2
+ * Confidential Grievances (`nivarna_grievances_isolated_v1`), matching the
+ * strict database isolation model required by the workflow specification.
  */
 
 import { INITIAL_ITEMS, INITIAL_MATCHED_CASES } from '../data/mockCampusData';
+import {
+  CAMPUS_DIRECTORY,
+  INITIAL_OPS_TICKETS,
+  INITIAL_PREVENTIVE_SCHEDULE,
+  INITIAL_STORES_INVENTORY,
+} from '../data/campusOpsData';
+import { INITIAL_ISOLATED_GRIEVANCES } from '../data/grievanceData';
 
 const ITEMS_KEY = 'nivarna_demo_items_v1';
 const CASES_KEY = 'nivarna_demo_cases_v1';
+const OPS_KEY = 'nivarna_campus_ops_v1';
+const GRIEVANCE_ISOLATED_KEY = 'nivarna_grievances_isolated_v1';
 
 function readStorage(key, fallback) {
   try {
@@ -34,6 +39,20 @@ function writeStorage(key, value) {
   }
 }
 
+function flattenInitialAssets() {
+  const list = [];
+  for (const b of CAMPUS_DIRECTORY) {
+    for (const f of b.floors) {
+      for (const r of f.rooms) {
+        for (const a of r.assets) {
+          list.push(a);
+        }
+      }
+    }
+  }
+  return list;
+}
+
 export function loadCampusItems() {
   return readStorage(ITEMS_KEY, INITIAL_ITEMS);
 }
@@ -50,8 +69,29 @@ export function saveMatchedCases(cases) {
   writeStorage(CASES_KEY, cases);
 }
 
+export function loadCampusOpsState() {
+  return readStorage(OPS_KEY, {
+    tickets: INITIAL_OPS_TICKETS,
+    schedules: INITIAL_PREVENTIVE_SCHEDULE,
+    inventory: INITIAL_STORES_INVENTORY,
+    assets: flattenInitialAssets(),
+  });
+}
+
+export function saveCampusOpsState(state) {
+  writeStorage(OPS_KEY, state);
+}
+
+export function loadIsolatedGrievances() {
+  return readStorage(GRIEVANCE_ISOLATED_KEY, INITIAL_ISOLATED_GRIEVANCES);
+}
+
+export function saveIsolatedGrievances(grievances) {
+  writeStorage(GRIEVANCE_ISOLATED_KEY, grievances);
+}
+
 export function createCampusItem(payload) {
-  const newItem = {
+  return {
     id: `NIV-${Math.floor(1050 + Math.random() * 8900)}`,
     status: 'open',
     reportedAt: 'Just now',
@@ -60,7 +100,6 @@ export function createCampusItem(payload) {
     keywords: buildAutoKeywords(payload),
     ...payload,
   };
-  return newItem;
 }
 
 export function updateCampusItemStatus(itemId, status, items) {
@@ -96,10 +135,21 @@ function pickFallbackImage(category) {
 }
 
 export function resetDemoData() {
+  const ops = {
+    tickets: INITIAL_OPS_TICKETS,
+    schedules: INITIAL_PREVENTIVE_SCHEDULE,
+    inventory: INITIAL_STORES_INVENTORY,
+    assets: flattenInitialAssets(),
+  };
   saveCampusItems(INITIAL_ITEMS);
   saveMatchedCases(INITIAL_MATCHED_CASES);
+  saveCampusOpsState(ops);
+  saveIsolatedGrievances(INITIAL_ISOLATED_GRIEVANCES);
+
   return {
     items: INITIAL_ITEMS,
     cases: INITIAL_MATCHED_CASES,
+    ops,
+    grievances: INITIAL_ISOLATED_GRIEVANCES,
   };
 }

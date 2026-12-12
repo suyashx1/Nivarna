@@ -2,136 +2,62 @@
 
 # ✨ Nivarna
 
-### AI-First Campus Lost & Found Platform
+### AI Campus Lost & Found · Campus Operations & Maintenance · Confidential Grievances
 
 [![React](https://img.shields.io/badge/React-19-61DAFB?style=for-the-badge&logo=react&logoColor=060913)](https://react.dev/)
 [![Vite](https://img.shields.io/badge/Vite-7-646CFF?style=for-the-badge&logo=vite&logoColor=white)](https://vite.dev/)
 [![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white)](https://tailwindcss.com/)
-[![Vitest](https://img.shields.io/badge/Vitest-Tested-6E9F18?style=for-the-badge&logo=vitest&logoColor=white)](https://vitest.dev/)
-[![License](https://img.shields.io/github/license/suyashx1/Nivarna?style=for-the-badge&color=10B981)](LICENSE)
+[![Vitest](https://img.shields.io/badge/Vitest-12_Passing-6E9F18?style=for-the-badge&logo=vitest&logoColor=white)](https://vitest.dev/)
+[![Figma](https://img.shields.io/badge/Figma-Design_System-F24E1E?style=for-the-badge&logo=figma&logoColor=white)](https://www.figma.com/design/7uuNiVHNVsJMwM9fcJ702d)
 
-**Lost something on campus—or found someone's gear? Just ask Nivarna.**
+**Lost something on campus, need a facility fixed, or need a confidential grievance channel?**
 
-Nivarna opens directly to a ChatGPT/Gemini-style AI prompt bar where students describe found or lost items in plain English. Intended to pair **Google Gemini API** keyword extraction with a **Google Firebase** backend, this frontend boilerplate ships with interactive mock matching, rich case views, and local persistence out of the box.
+Nivarna combines its **AI-First Lost & Found Finder** with the full **JanaSetu Campus Edition** dual-track governance platform: **Track 1 (Operations, Maintenance & Two-Register Project Approvals)** and **Track 2 (Strictly Isolated Confidential Student Grievances)**.
 
-[Features](#-features) • [How Matching Works](#-how-matching-works) • [Project Structure](#-project-structure) • [Quick Start](#-quick-start) • [Backend Integration](#-backend-integration-roadmap)
+> **Core Governance Principle:** `AI proposes → Rules control → Humans approve → Evidence validates → Reporter confirms → Audit records.`
 
 </div>
 
 ---
 
-## 🚀 Features
+## 🚀 Platform Pillars
 
-- **🤖 AI-First Home Screen (`AiChatHero`)**  
-  Lands directly on an AI prompting bar with quick-try campus prompts, photo attachment previews, and conversational match cards displaying item photos, confidence scores, location details, and handover instructions.
-- **🍔 Top Navigation Notch & Responsive Burger Drawer (`Navbar`)**  
-  Single-line glassmorphic header paired with a slide-down burger menu providing instant access to **AI Finder**, **Matched Cases**, **Browse Items**, **Campus Zones**, **Report Item**, and **Reset Demo**.
-- **🔀 AI Matched Cases (`MatchedCasesView`)**  
-  Side-by-side **Lost ↔ Found** pairing cards showing AI confidence bars, shared Gemini keyword bridges, and one-click verification.
-- **🗂️ Filterable Campus Directory (`BrowseItemsView`)**  
-  Instant search and filtering by item status (`All`, `Lost`, `Found`, `Claimed`), category (`Bottles & Gear`, `Electronics`, `IDs & Keys`, `Bags & Apparel`, `Study & Eyewear`), and campus zone.
-- **📍 Campus Zones & Drop-Off Desks (`CampusZonesView`)**  
-  Building-by-building overview (`Main Library`, `Engineering Block`, `Student Union`, `Central Cafeteria`, `Sports Complex`, `Hostel Quad`) with official handover desk locations and one-click AI queries.
-- **📝 Interactive Report & Claim Flows (`ReportModal`, `ItemDetailModal`)**  
-  Create new Lost/Found reports (with local photo upload or preset item artwork) and mark items as claimed—persisted in `localStorage` so new reports are immediately searchable in the AI chat.
+### 1. 🔍 Nivarna AI Lost & Found (Home Screen)
+- **AI-First Prompt Bar (`AiChatHero`):** Opens directly to a ChatGPT/Gemini-style chatbot (`"I found a blue bottle near the Main Library"`), extracts structured keywords, and returns matched campus item cards with photos, locations, and handover instructions.
+- **Matched Cases (`MatchedCasesView`):** Side-by-side **Lost ↔ Found** pairing cards with AI confidence gauges.
+- **Browse Items & Campus Zones (`BrowseItemsView`, `CampusZonesView`):** Searchable directory and building drop-off desks.
 
----
+### 2. 🛠️ Track 1: Campus Operations, Maintenance & Project Management
+- **Step 1A — Preventive Maintenance:** 15-day / monthly inspection calendar by department with `Immediate (Abhi ke Abhi)` vs `Scheduled (2–3 Days / Weekend Routine)` urgency tags and **College-Wide Bulk Aggregation**.
+- **Step 1B — Reactive Fault Reporting (Zero QR):** Cascading `Block → Floor → Room → Asset` directory, pre-submission duplicate prevention (`"I'm Affected Too (+1)"`), English/Hinglish description, and **Assistive AI Triage**.
+- **Step 2 — Dept Inspection & Execution Fork:** **Asset Repair History (4+ repairs → Replacement Alert)** + Stores stock check + **Path A (Routine Fast Track)** vs **Path B (Two-Register Project)**.
+- **Steps 3 & 4 — Digital Two-Register Planning & 5-Stage Approval Chain:** Linked **Register 1 (Work Plan)** + **Register 2 (Stores vs Purchase Cost Split)** routing through `Dept Head → Budget → Investigation → Principal → Director General (DG)` (issuing Approval IDs like `#660`) with **Approval Bottleneck Intelligence**.
+- **Steps 5 & 6 — Live-Camera Verification & Lifecycle:** Live-camera `"After"` photo capture (**gallery uploads disabled**), AI before-vs-after check, 1-tap human confirmation or controlled reopen, and permanent asset repair/spend ledger updates.
 
-## 🧠 How Matching Works
-
-When a user types a message such as:
-> *"I found a blue bottle near the Main Library"*
-
-```mermaid
-flowchart LR
-    A["User Prompt<br/>'I found a blue bottle near the Main Library'"] --> B["Gemini Keyword Extraction<br/>intent: found · color: blue · item: bottle · zone: Main Library"]
-    B --> C["Firebase Index Comparison<br/>Score item type, color, zone & Lost/Found pairing"]
-    C --> D{"Match Found?"}
-    D -- Yes --> E["Show Photo & Details<br/>'I found this bottle reported as lost on Nivarna!'"]
-    D -- No --> F["Offer One-Click<br/>Pre-Filled Item Report"]
-```
+### 3. 🔒 Track 2: Confidential Student Grievance Management (Strictly Isolated)
+- **Strict Isolation:** Stored in a separate local vault (`nivarna_grievances_isolated_v1`) with zero visibility for Track 1 maintenance/stores roles.
+- **Dual Reporting Modes:** **Confidential (Protected Identity)** and **True Anonymous** (no login, EXIF/metadata stripped, **16-character receipt code** + encrypted two-way messaging).
+- **COI-Aware Routing & Statutory Clocks:** Automatically excludes named faculty/wardens/admins from the routing chain and tracks **UGC 2023 SGRC**, **POSH 2015 ICC**, and **Anti-Ragging** clocks alongside an immutable access audit log.
 
 ---
 
-## 📁 Project Structure
-
-```text
-Nivarna/
-├── public/
-│   ├── favicon.svg
-│   └── items/                  # Offline-safe SVG item illustrations
-├── src/
-│   ├── components/
-│   │   ├── AiChatHero.jsx      # AI-first home chatbot & match cards
-│   │   ├── BrowseItemsView.jsx # Filterable campus Lost & Found directory
-│   │   ├── CampusZonesView.jsx # Campus buildings & handover desks
-│   │   ├── ItemDetailModal.jsx # Full item details & claim verification
-│   │   ├── MatchedCasesView.jsx# Side-by-side Lost ↔ Found case pairs
-│   │   ├── Navbar.jsx          # Top bar & responsive burger menu drawer
-│   │   └── ReportModal.jsx     # Report Lost/Found item modal
-│   ├── data/
-│   │   └── mockCampusData.js   # Campus zones, categories, mock items & cases
-│   ├── services/
-│   │   ├── firebaseStore.js    # localStorage mock store (Firebase-ready)
-│   │   ├── geminiMatcher.js    # Keyword extraction & ranking engine (Gemini-ready)
-│   │   └── geminiMatcher.test.js # Vitest unit tests for matching & store
-│   ├── App.jsx
-│   ├── index.css
-│   └── main.jsx
-├── index.html
-├── package.json
-└── vite.config.js
-```
+## 🎨 Figma Design System & Code Connect
+- **Figma File:** [Nivarna UI Design System](https://www.figma.com/design/7uuNiVHNVsJMwM9fcJ702d) (`Primitives`, `Semantic`, and `Spacing & Radius` variable collections + `Button`, `Badge`, `Card` components).
+- **React UI Primitives:** `src/components/ui/` (`Button.jsx`, `Badge.jsx`, `Card.jsx`) paired with parserless Code Connect templates (`*.figma.ts`) and `figma.config.json`. *(Publishing Code Connect templates requires a Figma Organization or Enterprise plan with a published team library.)*
 
 ---
 
 ## ⚡ Quick Start
 
-### Prerequisites
-- **Node.js** `18+` (tested on Node `v24`)
-- **npm** `9+`
-
-### Installation & Local Development
-
 ```bash
-# 1. Clone the repository
 git clone https://github.com/suyashx1/Nivarna.git
 cd Nivarna
-
-# 2. Install dependencies
 npm install
-
-# 3. Start the Vite dev server
 npm run dev
 ```
 
-### Available Scripts
-
 | Command | Description |
 | :--- | :--- |
-| `npm run dev` | Start the local Vite development server |
-| `npm run build` | Build the production bundle into `dist/` |
-| `npm run preview` | Preview the production build locally |
-| `npm test` | Run Vitest unit tests (`src/services/geminiMatcher.test.js`) |
-
----
-
-## 🔌 Backend Integration Roadmap
-
-This repository is intentionally **frontend-only** right now. The service layer is structured so you can plug in Google Gemini and Firebase without rewriting UI components:
-
-1. **Google Gemini API (`src/services/geminiMatcher.js`)**  
-   Replace `extractKeywordsWithGemini` and `matchPromptAgainstCampusItems` with a call to a serverless endpoint / Firebase Cloud Function that invokes Gemini (e.g., `gemini-2.5-flash` structured JSON output) to extract `{ intent, primaryItem, colors, zone, keywords }`.
-2. **Google Firebase (`src/services/firebaseStore.js`)**  
-   Swap `localStorage` helpers with Firebase Modular SDK v10+ calls:
-   - **Cloud Firestore:** store `items` and `matchedCases` collections with real-time `onSnapshot` listeners.
-   - **Firebase Storage:** upload user-submitted item photos and store `downloadURL` on each item document.
-   - **Firebase Auth:** restrict reporting and claim verification to verified campus emails.
-
----
-
-<div align="center">
-
-Built with ❤️ for campus communities · **Nivarna**
-
-</div>
+| `npm run dev` | Start Vite development server |
+| `npm run build` | Build production bundle into `dist/` |
+| `npm test` | Run all 12 Vitest unit tests (`geminiMatcher` + `campusWorkflows`) |

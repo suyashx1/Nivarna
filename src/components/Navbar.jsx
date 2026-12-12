@@ -10,13 +10,19 @@ import {
   PlusCircle,
   RotateCcw,
   ShieldCheck,
+  Wrench,
+  Lock,
+  UserCog,
 } from 'lucide-react';
+import { USER_ROLES } from '../data/campusOpsData';
 
 const NAV_ITEMS = [
-  { id: 'ai', label: 'AI Finder', icon: Bot },
-  { id: 'matches', label: 'Matched Cases', icon: GitCompareArrows },
-  { id: 'browse', label: 'Browse Items', icon: LayoutGrid },
-  { id: 'zones', label: 'Campus Zones', icon: MapPin },
+  { id: 'ai', label: 'AI Finder', icon: Bot, group: 'Lost & Found' },
+  { id: 'matches', label: 'Matches', icon: GitCompareArrows, group: 'Lost & Found' },
+  { id: 'browse', label: 'Items', icon: LayoutGrid, group: 'Lost & Found' },
+  { id: 'zones', label: 'Zones', icon: MapPin, group: 'Lost & Found' },
+  { id: 'ops', label: 'Campus Ops', icon: Wrench, group: 'Track 1 · Maintenance' },
+  { id: 'grievances', label: 'Grievances', icon: Lock, group: 'Track 2 · Isolated' },
 ];
 
 export default function Navbar({
@@ -24,6 +30,8 @@ export default function Navbar({
   onSelectSection,
   onOpenReport,
   onResetDemo,
+  currentRole,
+  onChangeRole,
   counts,
 }) {
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -34,10 +42,10 @@ export default function Navbar({
   };
 
   return (
-    <header className="sticky top-0 z-40 w-full border-b border-white/10 bg-[#060913]/80 backdrop-blur-xl">
-      <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
+    <header className="sticky top-0 z-40 w-full border-b border-white/10 bg-[#060913]/85 backdrop-blur-xl">
+      <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-4 py-2.5 sm:px-6">
         {/* Left: Burger Button + Nivarna Brand */}
-        <div className="flex shrink-0 items-center gap-3">
+        <div className="flex shrink-0 items-center gap-2.5">
           <button
             type="button"
             onClick={() => setDrawerOpen((prev) => !prev)}
@@ -51,24 +59,24 @@ export default function Navbar({
           <button
             type="button"
             onClick={() => handleNavigate('ai')}
-            className="group flex shrink-0 items-center gap-2.5 text-left"
+            className="group flex shrink-0 items-center gap-2 text-left"
           >
-            <div className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-cyan-400 via-indigo-500 to-emerald-400 p-[1px] shadow-lg shadow-cyan-500/20">
+            <div className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-cyan-400 via-indigo-500 to-emerald-400 p-[1px] shadow-lg shadow-cyan-500/20">
               <div className="flex h-full w-full items-center justify-center rounded-[11px] bg-[#080D1B]">
-                <Sparkles className="h-5 w-5 text-cyan-300 transition-transform duration-300 group-hover:rotate-12 group-hover:scale-110" />
+                <Sparkles className="h-4 w-4 text-cyan-300 transition-transform duration-300 group-hover:rotate-12 group-hover:scale-110" />
               </div>
             </div>
             <div className="whitespace-nowrap">
-              <div className="flex items-center gap-2">
-                <span className="font-display text-lg font-extrabold tracking-tight text-white sm:text-xl">
+              <div className="flex items-center gap-1.5">
+                <span className="font-display text-lg font-extrabold tracking-tight text-white">
                   Nivarna
                 </span>
                 <span className="hidden rounded-full border border-emerald-400/30 bg-emerald-500/10 px-2 py-0.5 font-mono text-[10px] font-medium uppercase tracking-wider text-emerald-300 sm:inline-flex">
                   Campus AI
                 </span>
               </div>
-              <p className="hidden text-[11px] text-slate-400 sm:block">
-                AI Campus Lost &amp; Found
+              <p className="hidden text-[10px] text-slate-400 sm:block">
+                Lost &amp; Found · Ops · Grievances
               </p>
             </div>
           </button>
@@ -86,27 +94,37 @@ export default function Navbar({
                 ? counts.matches
                 : id === 'browse'
                   ? counts.openItems
-                  : null;
+                  : id === 'ops'
+                    ? counts.opsOpen
+                    : null;
 
             return (
               <button
                 key={id}
                 type="button"
                 onClick={() => handleNavigate(id)}
-                className={`flex shrink-0 items-center gap-2 whitespace-nowrap rounded-xl px-3 py-2 text-sm font-medium transition-all ${
+                className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-2.5 py-1.5 text-xs font-medium transition-all ${
                   isActive
-                    ? 'bg-gradient-to-r from-cyan-500/20 via-indigo-500/20 to-cyan-500/10 text-white shadow-sm ring-1 ring-cyan-400/40'
+                    ? id === 'grievances'
+                      ? 'bg-rose-500/20 text-rose-100 ring-1 ring-rose-400/45'
+                      : 'bg-gradient-to-r from-cyan-500/20 via-indigo-500/20 to-cyan-500/10 text-white shadow-sm ring-1 ring-cyan-400/40'
                     : 'text-slate-400 hover:bg-white/5 hover:text-slate-100'
                 }`}
               >
-                <Icon className={`h-4 w-4 ${isActive ? 'text-cyan-300' : 'text-slate-400'}`} />
+                <Icon
+                  className={`h-3.5 w-3.5 ${
+                    isActive
+                      ? id === 'grievances'
+                        ? 'text-rose-300'
+                        : 'text-cyan-300'
+                      : 'text-slate-400'
+                  }`}
+                />
                 <span>{label}</span>
                 {badge !== null && (
                   <span
-                    className={`rounded-full px-1.5 py-0.5 font-mono text-[11px] leading-none ${
-                      isActive
-                        ? 'bg-cyan-400/20 text-cyan-200'
-                        : 'bg-white/10 text-slate-300'
+                    className={`rounded-full px-1.5 py-0.5 font-mono text-[10px] leading-none ${
+                      isActive ? 'bg-cyan-400/20 text-cyan-200' : 'bg-white/10 text-slate-300'
                     }`}
                   >
                     {badge}
@@ -117,83 +135,119 @@ export default function Navbar({
           })}
         </nav>
 
-        {/* Right: Backend Status Pill + Report CTA */}
-        <div className="flex shrink-0 items-center gap-2.5">
-          <div
-            title="Frontend boilerplate mode — Gemini API & Firebase backend not wired yet"
-            className="hidden shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-xs text-slate-300 xl:flex"
-          >
-            <span className="h-2 w-2 rounded-full bg-amber-400 shadow-[0_0_8px_rgba(251,191,36,0.8)]" />
-            <span>Mock Index</span>
+        {/* Right: Role Switcher + Report CTA */}
+        <div className="flex shrink-0 items-center gap-2">
+          <div className="hidden items-center gap-1.5 rounded-xl border border-white/10 bg-white/5 px-2.5 py-1.5 xl:flex">
+            <UserCog className="h-3.5 w-3.5 text-cyan-300" />
+            <select
+              aria-label="Active governance role"
+              value={currentRole.id}
+              onChange={(e) => onChangeRole(e.target.value)}
+              className="bg-transparent text-xs font-medium text-slate-200 focus:outline-none"
+            >
+              {USER_ROLES.map((role) => (
+                <option key={role.id} value={role.id} className="bg-[#0B1224] text-slate-100">
+                  {role.shortLabel}
+                </option>
+              ))}
+            </select>
           </div>
 
           <button
             type="button"
             onClick={() => onOpenReport()}
-            className="inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-xl bg-gradient-to-r from-cyan-400 to-indigo-500 px-3.5 py-2 text-sm font-semibold text-slate-950 shadow-lg shadow-cyan-500/20 transition hover:brightness-110 active:scale-[0.98]"
+            className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl bg-gradient-to-r from-cyan-400 to-indigo-500 px-3 py-2 text-xs font-semibold text-slate-950 shadow-lg shadow-cyan-500/20 transition hover:brightness-110 active:scale-[0.98]"
           >
-            <PlusCircle className="h-4 w-4" />
+            <PlusCircle className="h-3.5 w-3.5" />
             <span className="hidden sm:inline">Report Item</span>
             <span className="sm:hidden">Report</span>
           </button>
         </div>
       </div>
 
-      {/* Responsive Burger Drawer */}
+      {/* Responsive Burger Drawer (Accessible Everywhere) */}
       {drawerOpen && (
-        <div className="border-t border-white/10 bg-[#080D1B]/95 px-4 pb-4 pt-3 backdrop-blur-2xl lg:hidden">
-          <div className="flex flex-col gap-1.5">
-            {NAV_ITEMS.map(({ id, label, icon: Icon }) => {
-              const isActive = activeSection === id;
-              const badge =
-                id === 'matches'
-                  ? counts.matches
-                  : id === 'browse'
-                    ? counts.openItems
-                    : null;
+        <div className="border-t border-white/10 bg-[#080D1B]/95 px-4 pb-5 pt-4 backdrop-blur-2xl">
+          <div className="mx-auto grid max-w-7xl gap-4 lg:grid-cols-[1.5fr_1fr]">
+            <div className="grid gap-1.5 sm:grid-cols-2">
+              {NAV_ITEMS.map(({ id, label, icon: Icon, group }) => {
+                const isActive = activeSection === id;
+                const badge =
+                  id === 'matches'
+                    ? counts.matches
+                    : id === 'browse'
+                      ? counts.openItems
+                      : id === 'ops'
+                        ? counts.opsOpen
+                        : null;
 
-              return (
-                <button
-                  key={id}
-                  type="button"
-                  onClick={() => handleNavigate(id)}
-                  className={`flex items-center justify-between rounded-xl px-3.5 py-2.5 text-sm font-medium transition ${
-                    isActive
-                      ? 'bg-cyan-500/15 text-cyan-200 ring-1 ring-cyan-400/35'
-                      : 'text-slate-300 hover:bg-white/5'
-                  }`}
-                >
-                  <span className="flex items-center gap-2.5">
-                    <Icon className="h-4 w-4 text-cyan-300" />
-                    {label}
-                  </span>
-                  {badge !== null && (
-                    <span className="rounded-full bg-white/10 px-2 py-0.5 font-mono text-xs text-slate-200">
-                      {badge}
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() => handleNavigate(id)}
+                    className={`flex items-center justify-between rounded-xl px-3.5 py-2.5 text-left text-sm font-medium transition ${
+                      isActive
+                        ? 'bg-cyan-500/15 text-cyan-200 ring-1 ring-cyan-400/35'
+                        : 'border border-white/5 bg-white/[0.02] text-slate-300 hover:bg-white/5'
+                    }`}
+                  >
+                    <span className="flex items-center gap-2.5">
+                      <Icon className="h-4 w-4 text-cyan-300" />
+                      <span>
+                        <span className="block">{label}</span>
+                        <span className="block text-[10px] text-slate-400">{group}</span>
+                      </span>
                     </span>
-                  )}
+                    {badge !== null && (
+                      <span className="rounded-full bg-white/10 px-2 py-0.5 font-mono text-xs text-slate-200">
+                        {badge}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="flex flex-col justify-between gap-3 rounded-2xl border border-white/10 bg-white/[0.03] p-4">
+              <div>
+                <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-cyan-300">
+                  <UserCog className="h-3.5 w-3.5" />
+                  Switch Governance Role
+                </p>
+                <select
+                  value={currentRole.id}
+                  onChange={(e) => onChangeRole(e.target.value)}
+                  className="mt-2 w-full rounded-xl border border-white/10 bg-[#060913] px-3 py-2 text-xs text-white"
+                >
+                  {USER_ROLES.map((role) => (
+                    <option key={role.id} value={role.id}>
+                      {role.label}
+                    </option>
+                  ))}
+                </select>
+                <p className="mt-2 text-[11px] leading-relaxed text-slate-400">
+                  {currentRole.summary}
+                </p>
+              </div>
+
+              <div className="flex items-center justify-between border-t border-white/10 pt-3 text-xs text-slate-400">
+                <span className="flex items-center gap-1.5">
+                  <ShieldCheck className="h-4 w-4 text-emerald-400" />
+                  JanaSetu + Nivarna Mode
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onResetDemo();
+                    setDrawerOpen(false);
+                  }}
+                  className="inline-flex items-center gap-1 text-cyan-300 hover:text-cyan-200"
+                >
+                  <RotateCcw className="h-3.5 w-3.5" />
+                  Reset Demo
                 </button>
-              );
-            })}
-
-            <div className="my-1.5 border-t border-white/10" />
-
-            <div className="flex items-center justify-between rounded-xl bg-white/[0.03] px-3.5 py-2 text-xs text-slate-400">
-              <span className="flex items-center gap-1.5">
-                <ShieldCheck className="h-4 w-4 text-emerald-400" />
-                Frontend Boilerplate Mode
-              </span>
-              <button
-                type="button"
-                onClick={() => {
-                  onResetDemo();
-                  setDrawerOpen(false);
-                }}
-                className="inline-flex items-center gap-1 text-cyan-300 hover:text-cyan-200"
-              >
-                <RotateCcw className="h-3.5 w-3.5" />
-                Reset Demo
-              </button>
+              </div>
             </div>
           </div>
         </div>
