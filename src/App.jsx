@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { Lock, LogIn, UserPlus } from 'lucide-react';
 import Navbar from './components/Navbar';
 import AuthPage from './components/AuthPage';
 import AiChatHero from './components/AiChatHero';
@@ -37,6 +38,7 @@ import {
 export default function App() {
   const [authUser, setAuthUser] = useState(null);
   const [authLoading, setAuthLoading] = useState(true);
+  const [authPage, setAuthPage] = useState({ open: false, mode: 'signin' });
 
   const [activeSection, setActiveSection] = useState('ai');
   const [items, setItems] = useState([]);
@@ -66,6 +68,7 @@ export default function App() {
 
   const authUid = authUser?.uid || '';
   const isVerified = Boolean(authUser?.emailVerified);
+  const isSignedIn = Boolean(authUid && isVerified);
   const roleId = authUser?.role || 'student_faculty';
 
   const currentRole = useMemo(
@@ -75,7 +78,7 @@ export default function App() {
 
   // Isolate and load user-scoped state whenever authenticated user changes
   useEffect(() => {
-    if (!authUid || !isVerified) {
+    if (!isSignedIn) {
       setItems([]);
       setMatchedCases([]);
       setOpsState(createEmptyOpsState());
@@ -105,27 +108,27 @@ export default function App() {
         onGrievances: (nextGrievances) => setGrievances(nextGrievances),
       }
     );
-  }, [authUid, isVerified, roleId]);
+  }, [authUid, isSignedIn, isVerified, roleId]);
 
   useEffect(() => {
-    if (!authUid || !isVerified) return;
+    if (!isSignedIn) return;
     saveCampusItems(items, authUid);
-  }, [items, authUid, isVerified]);
+  }, [items, authUid, isSignedIn]);
 
   useEffect(() => {
-    if (!authUid || !isVerified) return;
+    if (!isSignedIn) return;
     saveMatchedCases(matchedCases, authUid);
-  }, [matchedCases, authUid, isVerified]);
+  }, [matchedCases, authUid, isSignedIn]);
 
   useEffect(() => {
-    if (!authUid || !isVerified) return;
+    if (!isSignedIn) return;
     saveCampusOpsState(opsState, authUid);
-  }, [opsState, authUid, isVerified]);
+  }, [opsState, authUid, isSignedIn]);
 
   useEffect(() => {
-    if (!authUid || !isVerified) return;
+    if (!isSignedIn) return;
     saveIsolatedGrievances(grievances, authUid);
-  }, [grievances, authUid, isVerified]);
+  }, [grievances, authUid, isSignedIn]);
 
   const counts = useMemo(
     () => ({
@@ -136,20 +139,23 @@ export default function App() {
     [items, matchedCases, opsState.tickets]
   );
 
-  if (authLoading) {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-[#060913] text-sm text-slate-400">
-        Verifying your Firebase session...
-      </div>
-    );
-  }
+  const openSignInPage = () => setAuthPage({ open: true, mode: 'signin' });
+  const openSignUpPage = () => setAuthPage({ open: true, mode: 'signup' });
 
-  if (!authUser || !isVerified) {
+  // Show the full-screen modern login/signup UI when explicitly opened OR awaiting email verification
+  if (authPage.open || (authUser && !isVerified)) {
     return (
       <AuthPage
+        initialMode={authPage.mode}
         pendingUser={authUser}
+        onClose={
+          authUser && !isVerified
+            ? undefined
+            : () => setAuthPage((prev) => ({ ...prev, open: false }))
+        }
         onVerifiedUser={(verifiedUser) => {
           setAuthUser(verifiedUser);
+          setAuthPage({ open: false, mode: 'signin' });
           showToast(`Welcome, ${verifiedUser.displayName || verifiedUser.email}`);
         }}
       />
@@ -159,10 +165,15 @@ export default function App() {
   const handleSignOut = async () => {
     await logoutUser();
     setAuthUser(null);
+    setActiveSection('ai');
     showToast('Signed out securely.');
   };
 
   const handleCreateItem = (payload) => {
+    if (!isSignedIn) {
+      openSignInPage();
+      return;
+    }
     const newItem = createCampusItem(payload, authUid);
     setItems((prev) => [newItem, ...prev]);
     persistItemToFirestore(newItem, authUid).catch(() => {});
@@ -170,6 +181,10 @@ export default function App() {
   };
 
   const handleMarkClaimed = (itemId) => {
+    if (!isSignedIn) {
+      openSignInPage();
+      return;
+    }
     setItems((prev) => updateCampusItemStatus(itemId, 'claimed', prev, authUid));
     setInspectedItem((prev) => (prev && prev.id === itemId ? { ...prev, status: 'claimed' } : prev));
     persistItemStatusToFirestore(itemId, 'claimed').catch(() => {});
@@ -177,6 +192,10 @@ export default function App() {
   };
 
   const handleVerifyCase = (caseId) => {
+    if (!isSignedIn) {
+      openSignInPage();
+      return;
+    }
     setMatchedCases((prev) =>
       prev.map((c) => (c.id === caseId ? { ...c, status: 'Verified & Reunited' } : c))
     );
@@ -190,10 +209,19 @@ export default function App() {
   };
 
   const handleOpenReport = (prefill = null) => {
+    if (!isSignedIn) {
+      showToast('Sign in to submit and track your campus report.');
+      openSignInPage();
+      return;
+    }
     setReportState({ open: true, prefill });
   };
 
   const handleUpvoteOpsTicket = (ticketId) => {
+    if (!isSignedIn) {
+      openSignInPage();
+      return;
+    }
     setOpsState((prev) => ({
       ...prev,
       tickets: prev.tickets.map((t) =>
@@ -205,6 +233,7 @@ export default function App() {
   };
 
   const handleSyncOpsTicket = (ticket, isNew) => {
+    if (!isSignedIn) return;
     if (isNew) {
       persistOpsTicketToFirestore(ticket, authUid).catch(() => {});
     } else {
@@ -213,6 +242,7 @@ export default function App() {
   };
 
   const handleSyncGrievance = (grievance, isNew) => {
+    if (!isSignedIn) return;
     if (isNew) {
       persistGrievanceToFirestore(grievance, authUid).catch(() => {});
     } else {
@@ -228,6 +258,7 @@ export default function App() {
   };
 
   const isStaff = ['technician', 'dept_head', 'principal_dg'].includes(roleId);
+  const requiresAuthSection = !isSignedIn && ['ops', 'grievances', 'matches'].includes(activeSection);
 
   return (
     <div className="relative min-h-screen bg-[#060913] text-slate-100">
@@ -250,68 +281,105 @@ export default function App() {
         onSelectSection={setActiveSection}
         onOpenReport={() => handleOpenReport(null)}
         currentRole={currentRole}
-        authUser={authUser}
+        authUser={isSignedIn ? authUser : null}
+        onOpenSignIn={openSignInPage}
+        onOpenSignUp={openSignUpPage}
         onSignOut={handleSignOut}
         counts={counts}
       />
 
       <main className="relative z-10 min-h-[calc(100vh-130px)]">
-        {activeSection === 'ai' && (
-          <AiChatHero
-            items={items}
-            opsTickets={opsState.tickets}
-            prefillPrompt={prefillPrompt}
-            onClearPrefill={() => setPrefillPrompt('')}
-            onInspectItem={setInspectedItem}
-            onOpenReportWithPrefill={handleOpenReport}
-            onUpvoteOpsTicket={handleUpvoteOpsTicket}
-            onNavigateSection={setActiveSection}
-          />
-        )}
+        {requiresAuthSection ? (
+          <section className="mx-auto flex max-w-xl flex-col items-center px-4 py-16 text-center">
+            <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl border border-cyan-400/30 bg-cyan-500/10 text-cyan-300">
+              <Lock className="h-6 w-6" />
+            </div>
+            <h2 className="font-display text-2xl font-bold text-white">
+              Sign in to view your account data
+            </h2>
+            <p className="mt-2 text-sm text-slate-400">
+              Repairs, private complaints, and matched cases are protected per user. Sign in with
+              your verified Google or campus email account to continue.
+            </p>
+            <div className="mt-6 flex flex-wrap justify-center gap-3">
+              <button
+                type="button"
+                onClick={openSignInPage}
+                className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-cyan-400 to-indigo-500 px-5 py-2.5 text-sm font-semibold text-slate-950 shadow-lg shadow-cyan-500/20 hover:brightness-110"
+              >
+                <LogIn className="h-4 w-4" />
+                Sign In
+              </button>
+              <button
+                type="button"
+                onClick={openSignUpPage}
+                className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-5 py-2.5 text-sm font-semibold text-white hover:bg-white/10"
+              >
+                <UserPlus className="h-4 w-4" />
+                Create Account
+              </button>
+            </div>
+          </section>
+        ) : (
+          <>
+            {activeSection === 'ai' && (
+              <AiChatHero
+                items={items}
+                opsTickets={opsState.tickets}
+                prefillPrompt={prefillPrompt}
+                onClearPrefill={() => setPrefillPrompt('')}
+                onInspectItem={setInspectedItem}
+                onOpenReportWithPrefill={handleOpenReport}
+                onUpvoteOpsTicket={handleUpvoteOpsTicket}
+                onNavigateSection={setActiveSection}
+              />
+            )}
 
-        {activeSection === 'matches' && (
-          <MatchedCasesView
-            matchedCases={matchedCases}
-            items={items}
-            onInspectItem={setInspectedItem}
-            onVerifyCase={handleVerifyCase}
-          />
-        )}
+            {activeSection === 'matches' && (
+              <MatchedCasesView
+                matchedCases={matchedCases}
+                items={items}
+                onInspectItem={setInspectedItem}
+                onVerifyCase={handleVerifyCase}
+              />
+            )}
 
-        {activeSection === 'browse' && (
-          <BrowseItemsView items={items} onInspectItem={setInspectedItem} />
-        )}
+            {activeSection === 'browse' && (
+              <BrowseItemsView items={items} onInspectItem={setInspectedItem} />
+            )}
 
-        {activeSection === 'zones' && (
-          <CampusZonesView items={items} onAskAiForZone={handleAskAiForZone} />
-        )}
+            {activeSection === 'zones' && (
+              <CampusZonesView items={items} onAskAiForZone={handleAskAiForZone} />
+            )}
 
-        {activeSection === 'ops' && (
-          <CampusOpsWorkspace
-            currentRole={currentRole}
-            authUser={authUser}
-            tickets={opsState.tickets}
-            setTickets={updateOpsField('tickets')}
-            schedules={opsState.schedules}
-            setSchedules={updateOpsField('schedules')}
-            inventory={opsState.inventory}
-            setInventory={updateOpsField('inventory')}
-            assetHistory={opsState.assets}
-            setAssetHistory={updateOpsField('assets')}
-            onSyncOpsTicket={handleSyncOpsTicket}
-            onUpvoteOpsTicket={handleUpvoteOpsTicket}
-            onNotify={showToast}
-          />
-        )}
+            {activeSection === 'ops' && (
+              <CampusOpsWorkspace
+                currentRole={currentRole}
+                authUser={authUser}
+                tickets={opsState.tickets}
+                setTickets={updateOpsField('tickets')}
+                schedules={opsState.schedules}
+                setSchedules={updateOpsField('schedules')}
+                inventory={opsState.inventory}
+                setInventory={updateOpsField('inventory')}
+                assetHistory={opsState.assets}
+                setAssetHistory={updateOpsField('assets')}
+                onSyncOpsTicket={handleSyncOpsTicket}
+                onUpvoteOpsTicket={handleUpvoteOpsTicket}
+                onNotify={showToast}
+              />
+            )}
 
-        {activeSection === 'grievances' && (
-          <GrievancePortalView
-            currentRole={currentRole}
-            grievances={grievances}
-            setGrievances={setGrievances}
-            onSyncGrievance={handleSyncGrievance}
-            onNotify={showToast}
-          />
+            {activeSection === 'grievances' && (
+              <GrievancePortalView
+                currentRole={currentRole}
+                grievances={grievances}
+                setGrievances={setGrievances}
+                onSyncGrievance={handleSyncGrievance}
+                onNotify={showToast}
+              />
+            )}
+          </>
         )}
       </main>
 
@@ -322,6 +390,7 @@ export default function App() {
           </span>
           <span className="text-[11px] text-slate-400">
             Repairs · Private Complaints · Lost &amp; Found
+            {authLoading ? ' · Checking session...' : ''}
           </span>
         </div>
       </footer>
@@ -337,7 +406,7 @@ export default function App() {
       <ItemDetailModal
         item={inspectedItem}
         canManage={Boolean(
-          inspectedItem && (inspectedItem.reporterUid === authUid || isStaff)
+          inspectedItem && isSignedIn && (inspectedItem.reporterUid === authUid || isStaff)
         )}
         onClose={() => setInspectedItem(null)}
         onMarkClaimed={handleMarkClaimed}
